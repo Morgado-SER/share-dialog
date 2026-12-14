@@ -9,13 +9,15 @@ A Vue 3 + Vite prototype for the WebCube / Doxis design system, covering two rel
 > **Developers:** see **[HANDOVER.md](HANDOVER.md)** for component APIs, behaviour specs,
 > the mock-data → backend integration checklist, and Figma source references.
 
-The prototype has three tabs:
+The prototype has five tabs:
 
 | Tab | What it shows |
 | --- | --- |
 | **Share** | The simple dialog — invite people to an item. |
 | **Rights** | The advanced dialog — invite people *and* manage granular permissions. |
-| **Components** | The building blocks (avatars, share items, link-button states). |
+| **Invite** | Exploratory — inviting **external** people by email. Not part of the handoff. |
+| **Components** | The building blocks (avatars, share items, suggestion chips, link-button states). |
+| **Accessibility** | The WCAG 2.2 audit as an interactive checklist. |
 
 ## The two dialogs
 
@@ -45,6 +47,24 @@ The full variant for fine-grained access control.
 - Self-hosted **Figtree** variable font
 - No runtime dependencies beyond Vue
 
+### Invite (exploratory)
+
+Revived from the archive in December 2026 to continue exploring the flow. **Not part of the
+developer handoff** — see [`HANDOVER.md`](HANDOVER.md), which covers Share and Rights only.
+
+- Search results appear in a **dropdown**, with click-to-add rows.
+- An inline **permissions control** (*Read* / *Write* / *Full access*) sits inside the search
+  input, shown only while searching for an internal user.
+- An **Invite** button beside the field enables once the typed address reaches its TLD
+  (e.g. `johndoe@doxis.c`), for inviting someone who isn't in the directory.
+- Once the search stops matching, the dropdown and permissions control disappear, leaving
+  the user typing just an email address.
+
+Its dialog shell carries the same accessibility behaviour as Share and Rights — focus trap,
+Escape, focus return, status announcements. The two Invite-specific controls above are still
+the original September implementation and are **not** yet keyboard-operable; they were left
+as-is deliberately, so the flow can be redesigned before that work is invested.
+
 ## Project structure
 
 ```
@@ -53,15 +73,21 @@ src/
 ├── components/
 │   ├── ShareDialog.vue          # Share dialog (simple)
 │   ├── RightsDialog.vue         # Rights dialog (advanced)
+│   ├── InviteDialog.vue         # Invite dialog (exploratory)
 │   ├── PermissionsPanel.vue     # Advanced permissions table
 │   ├── ShareItem.vue            # Recipient / search-result row
 │   ├── AvatarItem.vue           # Avatar (person, group, unit, role)
+│   ├── SuggestionChip.vue       # Suggested-recipient chip
+│   ├── AccessibilityReport.vue  # The Accessibility tab
 │   ├── RadioButton.vue
 │   └── icons/                   # Inline SVG icon components
+├── composables/
+│   └── useTooltip.js            # Tooltip behaviour (hover + focus, SC 1.4.13)
 ├── data/
 │   ├── mockSearchData.js        # Mock people/groups/units/roles
-│   └── mockPermissions.js       # Permission rows + presets
-└── styles/tokens.css            # Design tokens
+│   ├── mockPermissions.js       # Permission rows + presets
+│   └── accessibilityFindings.js # Audit findings behind the Accessibility tab
+└── styles/                      # Design tokens, reset, fonts, tooltip
 ```
 
 > Search and permission data are **mock/placeholder** only — this is a design prototype, not a production integration.

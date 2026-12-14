@@ -10,6 +10,10 @@ be rebuilt / wired up in the real WebCube application.
 
 > ⚠️ All search results and permissions are **mock data**. See [Integration checklist](#4-integration-checklist) for what needs a real backend.
 
+> ⚠️ **The prototype's Invite tab is out of scope.** It is an exploratory third variant
+> (inviting external people by email), revived in December 2026 so design can keep working
+> on it. Build **Share** and **Rights** only — this document covers those two.
+
 ---
 
 ## 1. The two dialogs
@@ -163,7 +167,10 @@ What must be replaced/wired when building this for real:
 
 ## 5. Accessibility
 
-The prototype was audited against **WCAG 2.2 Level AA** and the findings fixed — 23 of 23.
+The **Share and Rights** dialogs were audited against **WCAG 2.2 Level AA** and the findings
+fixed — 23 of 23. The Invite tab was not audited: its shell carries the same focus and
+announcement behaviour, but its two bespoke controls (the inline permissions control and the
+email-invite field) are not yet keyboard-operable.
 Full report: [`Accessibility.md`](Accessibility.md); the interactive checklist is the
 **Accessibility** tab in the prototype.
 

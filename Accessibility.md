@@ -36,6 +36,11 @@ and `reset.css`, plus live testing in the browser:
 **23 of 23 resolved.** Findings 1–18 come from the first pass over the Share dialog and were
 applied to Rights as well; 19–25 come from the second pass over the Rights permissions table.
 
+**Scope is Share and Rights only.** The Invite tab, revived from the archive in December 2026,
+was not audited; its dialog shell was brought to parity (focus trap, Escape, focus return,
+status announcements) but its inline permissions control and email-invite field are still the
+original September implementation and are not keyboard-operable.
+
 Numbering is stable — findings are never renumbered, so **#21 and #22 are absent by design**.
 Both concerned the grey `#d9d9d9` partial checkbox; they were reviewed and taken out of scope
 as a deliberate design decision, recorded under [Known limitations](HANDOVER.md#8-known-limitations--decisions)

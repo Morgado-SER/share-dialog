@@ -18,6 +18,12 @@
         :class="{ 'prototype-nav__tab--active': view === 'rights' }"
         @click="view = 'rights'"
       >Rights</button>
+      <!-- Exploratory: revived from the archive, not part of the handoff -->
+      <button
+        class="prototype-nav__tab"
+        :class="{ 'prototype-nav__tab--active': view === 'invite' }"
+        @click="view = 'invite'"
+      >Invite</button>
       <button
         class="prototype-nav__tab"
         :class="{ 'prototype-nav__tab--active': view === 'components' }"
@@ -68,6 +74,25 @@
         class="prototype-trigger"
         @click="rightsOpen = true"
       >Open Rights dialog</button>
+    </main>
+
+    <!-- Invite dialog (exploratory — external invites by email) -->
+    <main v-else-if="view === 'invite'" class="prototype-stage">
+      <InviteDialog
+        v-if="inviteOpen"
+        item-name="Project Alpha — Q3 Report"
+        @close="closeInvite"
+        @cancel="closeInvite"
+        @done="closeInvite"
+        @add="handleAdd"
+      />
+      <button
+        v-else
+        ref="inviteTriggerRef"
+        type="button"
+        class="prototype-trigger"
+        @click="inviteOpen = true"
+      >Open Invite dialog</button>
     </main>
 
     <!-- Accessibility report / checklist -->
@@ -194,6 +219,7 @@
 import { ref, computed, nextTick } from 'vue'
 import ShareDialog  from './components/ShareDialog.vue'
 import RightsDialog from './components/RightsDialog.vue'
+import InviteDialog from './components/InviteDialog.vue'
 import AvatarItem   from './components/AvatarItem.vue'
 import ShareItem    from './components/ShareItem.vue'
 import SuggestionChip from './components/SuggestionChip.vue'
@@ -219,6 +245,12 @@ const SOURCE_FILES = {
     'src/components/AvatarItem.vue',
     'src/components/SuggestionChip.vue',
     'src/data/mockPermissions.js',
+  ],
+  invite: [
+    'src/components/InviteDialog.vue',
+    'src/components/ShareItem.vue',
+    'src/components/AvatarItem.vue',
+    'src/data/mockSearchData.js',
   ],
   components: [
     'src/App.vue',
@@ -255,6 +287,14 @@ const rightsTriggerRef = ref(null)
 function closeRights() {
   rightsOpen.value = false
   nextTick(() => rightsTriggerRef.value?.focus())
+}
+
+const inviteOpen       = ref(true)
+const inviteTriggerRef = ref(null)
+
+function closeInvite() {
+  inviteOpen.value = false
+  nextTick(() => inviteTriggerRef.value?.focus())
 }
 
 function handleCancel()     { console.log('Cancelled') }

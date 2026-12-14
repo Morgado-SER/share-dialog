@@ -1,10 +1,16 @@
 <template>
   <div
+    ref="dialogRef"
     class="share-dialog"
     role="dialog"
     aria-modal="true"
     :aria-labelledby="titleId"
+    :aria-describedby="descId"
+    tabindex="-1"
   >
+
+    <!-- Status region — permanently in the DOM so changes are announced -->
+    <p class="sr-only" role="status" aria-live="polite">{{ statusMessage }}</p>
 
     <!-- ── Header ── -->
     <div class="share-dialog__header">
@@ -21,7 +27,7 @@
           <IconClose />
         </button>
       </div>
-      <p class="share-dialog__subtitle">
+      <p :id="descId" class="share-dialog__subtitle">
         Share this item with people, groups, units, or roles.
       </p>
     </div>
@@ -52,9 +58,9 @@
               role="combobox"
               aria-autocomplete="list"
               :aria-expanded="showDropdown"
+              ref="searchInputRef"
               @focus="openResults"
               @click="openResults"
-              @keydown.esc="closeAllMenus"
             />
 
             <!-- Inline permissions control — only shown while searching for an
@@ -93,7 +99,8 @@
               v-if="showDropdown"
               class="invite-dropdown"
               role="listbox"
-              aria-live="polite"
+              aria-label="Search results"
+              tabindex="-1"
             >
               <button
                 v-for="result in searchResults"
@@ -141,8 +148,7 @@
         v-if="recipients.length > 0"
         ref="resultsRef"
         class="share-dialog__results"
-        aria-live="polite"
-        aria-atomic="true"
+        :inert="showDropdown || null"
         @scroll="onResultsScroll"
       >
         <div class="share-dialog__section-header">
@@ -229,6 +235,62 @@ const isScrolled  = ref(false)
 const resultsRef  = ref(null)
 const recipients  = ref([])
 
+// ── Modal focus behaviour (a11y #1, #2, #3) ──
+// Same implementation as ShareDialog / RightsDialog — see HANDOVER.md
+const dialogRef      = ref(null)
+const searchInputRef = ref(null)
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Focusable elements inside the dialog, skipping anything inert, hidden, or out
+ * of the tab order. ShareItem teleports its permission menu to <body>, so that
+ * has to be included too.
+ */
+function focusableEls() {
+  if (!dialogRef.value) return []
+  const roots = [dialogRef.value, ...document.querySelectorAll('.perm-dropdown')]
+  return roots.flatMap(root =>
+    [...root.querySelectorAll(FOCUSABLE)].filter(
+      el => !el.closest('[inert]') && el.offsetParent !== null && el.tabIndex >= 0
+    )
+  )
+}
+
+function onDialogKeydown(e) {
+  // Escape closes whichever menu is open first, then the dialog
+  if (e.key === 'Escape') {
+    if (dropdownOpen.value || permMenuOpen.value) closeAllMenus()
+    else emit('close')
+    return
+  }
+
+  if (e.key !== 'Tab') return
+  const els = focusableEls()
+  if (els.length === 0) return
+
+  const first = els[0]
+  const last  = els[els.length - 1]
+
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
+// On document, not the dialog: the permission menu is teleported outside it
+onMounted(() => {
+  document.addEventListener('keydown', onDialogKeydown)
+  nextTick(() => dialogRef.value?.focus())
+})
+onBeforeUnmount(() => document.removeEventListener('keydown', onDialogKeydown))
+
+// ── Status announcements (a11y #6, #8) ──
+const statusMessage = ref('')
+
 // ── Results dropdown ──
 const dropdownOpen  = ref(false)
 const searchWrapRef = ref(null)
@@ -304,6 +366,13 @@ const canInvite = computed(() =>
 // Close the permissions menu whenever its trigger disappears
 watch(showPermission, on => { if (!on) permMenuOpen.value = false })
 
+// Announce how many results the current query found (a11y #6)
+watch([searchResults, showDropdown], () => {
+  if (!showDropdown.value) return
+  const n = searchResults.value.length
+  statusMessage.value = `${n} result${n === 1 ? '' : 's'} available`
+})
+
 function checkOverflow(el) {
   if (!el) return
   isScrolled.value = Math.round(el.scrollTop + el.clientHeight) < el.scrollHeight
@@ -325,6 +394,8 @@ function handleAdd(result) {
   })
   searchQuery.value = ''
   permission.value = INVITE_PERMISSIONS[0]
+  // Set after clearing the query, so the results watcher can't overwrite it
+  nextTick(() => { statusMessage.value = `${result.name} added` })
   emit('add', result)
 }
 
@@ -334,12 +405,18 @@ function updatePermission(id, perm) {
 }
 
 function removeRecipient(id) {
+  const gone = recipients.value.find(r => r.id === id)
   recipients.value = recipients.value.filter(r => r.id !== id)
+  if (gone) nextTick(() => { statusMessage.value = `${gone.name} removed` })
+  // The control that triggered this went with the row, so focus would fall to
+  // <body>, outside the dialog (SC 2.4.3)
+  nextTick(() => searchInputRef.value?.focus())
 }
 
 // Stable IDs for accessibility
 const uid     = Math.random().toString(36).slice(2, 8)
 const titleId = computed(() => `share-dialog-title-${uid}`)
+const descId  = computed(() => `share-dialog-desc-${uid}`)
 const inputId = computed(() => `share-dialog-search-${uid}`)
 </script>
 
