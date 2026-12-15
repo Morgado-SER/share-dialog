@@ -30,7 +30,8 @@ Invite people to an item. Width **488px** (fluid below that — see [Responsive 
 
 ### Rights (`RightsDialog.vue`) — advanced
 Invite people **and** manage granular permissions. Width **488px**, expands to **1048px** —
-or stacks vertically when there isn't room for that, see [Responsive behaviour](#6-responsive-behaviour).
+or becomes a two-view drill-down when there isn't room for that, see
+[Responsive behaviour](#6-responsive-behaviour).
 
 - Each recipient has a **permission dropdown**: `Read/display`, `Write/modify`, `Full access`, `Custom`.
   Picking a preset fills that recipient's permission table from a template (`Custom` opens the table to edit freely).
@@ -100,17 +101,33 @@ dropdown lists `['Read/display', 'Write/modify', 'Full access', 'Custom']`.
 ### `PermissionsPanel`
 ```
 Props:
-  selectedNames: String[]   // names of selected recipients (drives the title + empty state)
-  permissions:   Array      // combined rows; each cell is a state string, not a boolean:
+  selectedRecipients: Array // [{ id, name }] — drives the heading, the selection
+                            //   strip and the empty state
+  permissions:        Array // combined rows; each cell is a state string, not a boolean:
                             //   { id, name, allow, deny, delegate } where
                             //   allow/deny/delegate ∈ 'all' | 'some' | 'none'
+  swapped:            Bool  // true when the panel has replaced the recipient list
+                            //   instead of sitting beside it — adds the back control
 
 Events:
   toggle(permId, column)    // a checkbox was toggled; column ∈ 'allow' | 'deny' | 'delegate'
+  deselect(recipientId)     // a selection chip's × was clicked
+  back()                    // the back control was clicked (swapped layout only)
+
+Exposed:
+  focusEntry()              // put focus where the view starts — the back control
 ```
 The panel is **presentational** — it does not mutate data. It renders each cell in one of three
 states (blue = `'all'`, grey = `'some'`, empty = `'none'`), emits `toggle`, and the parent
 (`RightsDialog`) applies the change to every selected recipient.
+
+**Heading and selection strip.** With one recipient selected the heading reads
+`Permissions for "Joanna Lee"` — exactly as designed, and no strip, because the heading
+already says who. With two or more it becomes `Permissions for 3 recipients` and a row of
+removable chips appears underneath naming each one. That row is the answer to "which of my
+50 recipients am I editing?", and it stays visible wherever you are in the table, in both
+layouts. It is one line that scrolls sideways; wrapping would push the table down as the
+selection grew.
 
 ---
 
@@ -225,12 +242,56 @@ reflow instead of spilling off the screen. Nothing about the wide layout changed
 | Width | Rights | Share / Invite |
 | --- | --- | --- |
 | ≥ 1112px | Permissions panel **beside** the list (440 + 608) | 488px |
-| < 1112px | Panel **stacks under** the list; expanding adds height, not width | 488px |
+| < 1112px | Panel **replaces** the list — a drill-down | 488px |
 | ≤ 540px | Full-bleed sheet, footer stacks | Full-bleed sheet, buttons full width |
 
 **1112px is a content measurement, not a device size** — 440 (list) + 608 (panel) +
 64 (the stage's padding). If the dialog is dropped into a host with different
 chrome, re-derive it; it is not one of the `--bp-*` values in `tokens.css`.
+
+### The narrow drill-down
+
+Below 1112px, advanced mode is **two views, one at a time**, not one tall scrolling
+column. Stacking them was tried first and thrown away: with 50 recipients the
+permissions table sat a very long scroll below the list, and once you got there you
+could no longer see who you had selected.
+
+```
+ recipients view                     permissions view
+ ┌───────────────────────┐           ┌───────────────────────┐
+ │ search                │           │ ‹ Recipients          │
+ │ Shared with:  Perms(3)│──────────▶│ Permissions for 3 …   │
+ │ ☑ Joanna Lee          │◀──────────│ [chip][chip][chip]    │
+ │ ☑ João Morgado        │           │ Name  Allow Deny Del. │
+ │ ☐ Julia Santos        │           │ …                     │
+ │ Hide advanced options │           │ Hide advanced options │
+ └───────────────────────┘           └───────────────────────┘
+```
+
+- **Forward**: `Permissions (n) ›` in the "Shared with:" header, rendered only when narrow.
+- **Back**: `‹ Recipients` in the panel header, rendered only when `swapped`.
+- Both keep you **inside** advanced mode — the checkboxes and the selection survive the
+  trip. Only the footer link leaves advanced mode, and it clears the selection as before.
+- Entering advanced mode always sets the view to `permissions`, whatever the width. So
+  narrowing a wide dialog mid-edit leaves you looking at the table you were working in,
+  rather than throwing you back to the list.
+
+State lives in `RightsDialog`: `narrow` (a `matchMedia` listener on the same query the
+stylesheet uses — **keep the two in step**), `narrowView`, and the derived `swapped` /
+`showPanel` / `showList`. Visibility is driven from that state rather than from a CSS
+`display: none`, because the two views also need different focus behaviour.
+
+### Scrolling
+
+There is never more than one scroll area on screen:
+
+| View | What scrolls |
+| --- | --- |
+| Side by side | the recipient list, and the table body, in their own columns |
+| Recipients (narrow) | the recipient list |
+| Permissions (narrow) | the table body |
+
+The selection strip scrolls horizontally, which doesn't compete with any of them.
 
 ### How the height is capped
 
@@ -243,28 +304,25 @@ ordinary page scrolling.
 (a `100dvh` overlay, or an explicit height) or `max-height: 100%` is ignored and
 the dialog goes back to spilling.
 
-### One scroll, not three
-
-Stacked and expanded, `.share-dialog__main` is the **only** scroll container.
-`.share-dialog__results` and `.perm-table__body` both give up their own
-`overflow-y` and run at natural height, so the permissions panel simply sits
-below the fold. Three nested scrollbars in a 488px column was unusable.
-
-Those overrides are scoped to `.share-dialog--expanded`, so the un-expanded
-narrow dialog keeps its single inner scroll on the recipient list (the footer
-has to stay visible there).
-
-Below 540px the permission table's action columns narrow to 72px and the header
-labels drop to 12px, so "Delegate" and its sort control still fit.
-
 ### Accessibility notes on the responsive work
 
+- Moving between the two views is a navigation: each move announces through the
+  dialog's existing `role="status"` region (`"Permissions for 3 recipients. Showing
+  the permissions table."`) and moves focus onto the control that leads back the
+  other way — forward lands on `‹ Recipients`, back lands on `Permissions (n) ›`.
+- Focus lands on the **back control, not the heading**. The back control comes first
+  in the DOM, so landing on the heading would leave the only way out behind the caret.
+  The heading's content is in the announcement instead.
+- Removing a selection chip destroys the button that was clicked, so focus is moved
+  to the chip that takes its place — or to the heading when the strip disappears
+  (SC 2.4.3). Same class of bug as recipient removal, same fix.
+- The hidden view is hidden with `v-show` (`display: none`), so its controls drop out
+  of the focus trap automatically — verified, the search field and `Permissions (n) ›`
+  are not tab stops while the table is showing.
+- Both drill-down controls have 44px targets via negative margins, so they meet
+  SC 2.5.8 without 44px of visible chrome.
 - The footer stacks with `flex-direction: column`, **not** `column-reverse` — DOM
   order stays the visual order, so focus order still matches what is on screen.
-- The "advanced options" link gets a 44px-tall target once it is on its own row.
-- `.share-dialog__main` becoming a scroll container does **not** add a tab stop
-  (verified in Chrome — it has focusable children, so Chrome doesn't make it
-  focusable). Tab order in the stacked layout is unchanged.
 
 ---
 

@@ -34,10 +34,10 @@
     </div>
 
     <!-- ── Main (row layout: left body + optional right panel) ── -->
-    <div class="share-dialog__main" @scroll="onResultsScroll">
+    <div class="share-dialog__main">
 
       <!-- Left: search + results -->
-      <div class="share-dialog__body">
+      <div v-show="showList" class="share-dialog__body">
 
         <!-- Search field — results appear in a dropdown anchored to the input -->
         <div class="share-dialog__search">
@@ -137,6 +137,19 @@
         >
           <div class="share-dialog__section-header">
             <span class="share-dialog__section-label">Shared with:</span>
+
+            <!-- Forward half of the drill-down. Only in the narrow layout,
+                 where the panel isn't on screen beside the list. -->
+            <button
+              v-if="narrow && advancedMode"
+              ref="permLinkRef"
+              type="button"
+              class="share-dialog__section-link"
+              @click="openPermissionsView"
+            >
+              Permissions ({{ selectedIds.length }})
+              <IconChevronDown class="share-dialog__section-link-icon" />
+            </button>
           </div>
           <ul class="share-dialog__list" role="list">
             <li v-for="recipient in recipients" :key="recipient.id">
@@ -178,10 +191,14 @@
       <!-- Right: permissions panel -->
       <Transition name="panel">
         <PermissionsPanel
-          v-if="isExpanded"
-          :selected-names="selectedNames"
+          v-if="showPanel"
+          ref="panelRef"
+          :selected-recipients="selectedRecipients"
           :permissions="combinedPermissions"
+          :swapped="swapped"
           @toggle="togglePermission"
+          @deselect="handleSelect"
+          @back="openRecipientsView"
         />
       </Transition>
 
@@ -241,6 +258,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import IconClose        from './icons/IconClose.vue'
 import IconUser         from './icons/IconUser.vue'
+import IconChevronDown  from './icons/IconChevronDown.vue'
 import ShareItem        from './ShareItem.vue'
 import SuggestionChip   from './SuggestionChip.vue'
 import PermissionsPanel from './PermissionsPanel.vue'
@@ -339,10 +357,59 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 // The dialog expands (and reveals the permissions panel) only in advanced mode
 const isExpanded = computed(() => advancedMode.value)
 
+/* ── Drill-down below the side-by-side breakpoint ──
+   Under 1112px there is no room for the panel beside the list, so advanced
+   mode *replaces* the list instead of stacking under it. The query is the
+   same one the stylesheet uses; keep the two in step. */
+const SWAP_QUERY = '(max-width: 1111px)'
+const narrow     = ref(false)
+const panelRef   = ref(null)
+
+let swapMq = null
+const onSwapChange = e => { narrow.value = e.matches }
+
+onMounted(() => {
+  swapMq = window.matchMedia(SWAP_QUERY)
+  narrow.value = swapMq.matches
+  swapMq.addEventListener('change', onSwapChange)
+})
+onBeforeUnmount(() => swapMq?.removeEventListener('change', onSwapChange))
+
+/* Narrow, advanced mode is a two-view drill-down rather than one screen:
+   the recipient list (where you pick who) and the permissions table (where
+   you set what). Only one is on screen at a time, and `narrowView` says
+   which. Above the breakpoint both are visible and this is ignored. */
+const narrowView  = ref('recipients')
+const permLinkRef = ref(null)
+
+/** True when the panel has taken over the dialog rather than sitting beside it */
+const swapped  = computed(() => narrow.value && advancedMode.value && narrowView.value === 'permissions')
+const showPanel = computed(() => advancedMode.value && (!narrow.value || narrowView.value === 'permissions'))
+const showList  = computed(() => !advancedMode.value || !narrow.value || narrowView.value === 'recipients')
+
+/** "Joanna Lee" or "3 recipients" — whatever the panel heading will say */
+const selectionLabel = computed(() => {
+  const sel = selectedRecipients.value
+  return sel.length === 1 ? sel[0].name : `${sel.length} recipients`
+})
+
+// Moving between the two views is a navigation, so announce it and take focus
+// with it — onto the control that leads back the other way (SC 2.4.3).
+function openPermissionsView() {
+  narrowView.value = 'permissions'
+  statusMessage.value = `Permissions for ${selectionLabel.value}. Showing the permissions table.`
+  nextTick(() => panelRef.value?.focusEntry())
+}
+
+function openRecipientsView() {
+  narrowView.value = 'recipients'
+  statusMessage.value = 'Recipients. Showing the list of recipients.'
+  nextTick(() => permLinkRef.value?.focus())
+}
+
 const selectedRecipients = computed(() =>
   recipients.value.filter(r => selectedIds.value.includes(r.id))
 )
-const selectedNames = computed(() => selectedRecipients.value.map(r => r.name))
 
 // Combined permissions across all selected recipients. Each cell resolves to a
 // three-way state so the combination is visible:
@@ -449,10 +516,20 @@ function handleAdvancedOptions() {
     // Already expanded → collapse back to the compact (initial) view
     advancedMode.value = false
     selectedIds.value = []
+    narrowView.value = 'recipients'
   } else {
     // First expand → focus the first recipient
     advancedMode.value = true
     selectedIds.value = [recipients.value[0].id]
+    // Land on the table, not the list: it is what the link promises, and it
+    // is what a wide dialog shows. Narrowing a wide dialog mid-edit then
+    // keeps you where you were rather than throwing you back to the list.
+    narrowView.value = 'permissions'
+    if (narrow.value) {
+      statusMessage.value =
+        `Permissions for ${recipients.value[0].name}. Showing the permissions table.`
+      nextTick(() => panelRef.value?.focusEntry())
+    }
   }
   emit('advanced-options')
 }
@@ -831,9 +908,44 @@ function onComboKeydown(e) {
 /* ── Section header (shared by results + shared-with) ── */
 .share-dialog__section-header {
   padding: 0 10px;
-  height: 18px;
+  min-height: 18px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ── Forward half of the narrow drill-down ── */
+.share-dialog__section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  /* 44px target without 44px of visible chrome */
+  margin: -13px -6px -13px 0;
+  padding: 13px 6px 13px 8px;
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--color-brand-600);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-default);
+}
+
+.share-dialog__section-link:hover {
+  background: var(--color-brand-50);
+}
+
+.share-dialog__section-link:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+.share-dialog__section-link-icon {
+  transform: rotate(-90deg);
   flex-shrink: 0;
 }
 
@@ -1004,51 +1116,24 @@ function onComboKeydown(e) {
 
    ≥1112px  the permissions panel sits beside the recipient list.
             440 (list) + 608 (panel) + 64 (stage padding) = 1112.
-   <1112px  the two stack vertically — list on top, panel underneath —
-            and expanding makes the dialog taller instead of wider.
-            Each half keeps its own scroll area, so neither one pushes
-            the other out of view.
+   <1112px  the panel *replaces* the list — a drill-down, with a back
+            control in the panel header. Never two scroll areas, and
+            never a long list between you and the table.
    ≤540px   the dialog fills the stage like a sheet and the footer
             stacks, with the buttons full width.                       */
 
 @media (max-width: 1111px) {
-  /* Advanced options now costs height, not width */
+  /* Advanced options swaps the views instead of widening the dialog: the
+     panel replaces the recipient list rather than sitting beside it, so
+     reaching it never means scrolling past the recipients. */
   .share-dialog--expanded {
     width: 488px;
-    height: 820px;
   }
 
-  .share-dialog__main {
-    flex-direction: column;
-  }
-
-  /* One scroll, not three. Stacked, the main column is the only scroller:
-     the recipient list and the permissions table below it both run at their
-     natural height, and the panel is allowed to sit below the fold. */
-  .share-dialog--expanded .share-dialog__main {
-    overflow-y: auto;
-  }
-
-  /* The left column stops being a fixed 440px rail and becomes the top half */
-  .share-dialog--expanded .share-dialog__body {
-    flex: 0 0 auto;
-    width: auto;
-    min-height: 0;
-    padding-top: 16px;
-    overflow: visible;
-  }
-
-  .share-dialog--expanded .share-dialog__results {
-    flex: 0 0 auto;
-    min-height: 0;
-    max-height: none;
-    overflow: visible;
-  }
-
-  /* The panel arrives from below, matching where it now lives */
+  /* The panel arrives from the right, like a drill-down */
   .panel-enter-from,
   .panel-leave-to {
-    transform: translateY(12px);
+    transform: translateX(24px);
   }
 }
 

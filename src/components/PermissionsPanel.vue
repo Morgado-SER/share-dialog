@@ -1,9 +1,49 @@
 <template>
   <div ref="panelRef" class="permissions-panel">
-    <h3 :id="titleId" class="permissions-panel__title">
-      <template v-if="titleText">Permissions for <strong>"{{ titleText }}"</strong></template>
-      <template v-else>Permissions</template>
-    </h3>
+    <div class="permissions-panel__header">
+      <!-- Drill-down back control. Only exists in the swapped (narrow) layout,
+           where the panel has replaced the recipient list rather than sitting
+           beside it. -->
+      <button
+        v-if="swapped"
+        ref="backRef"
+        type="button"
+        class="permissions-panel__back"
+        aria-label="Back to recipients"
+        @click="emit('back')"
+      >
+        <IconChevronDown class="permissions-panel__back-icon" />
+        Recipients
+      </button>
+
+      <h3 :id="titleId" ref="titleRef" class="permissions-panel__title" tabindex="-1">
+        <template v-if="count === 1">Permissions for <strong>"{{ selectedRecipients[0].name }}"</strong></template>
+        <template v-else-if="count > 1">Permissions for <strong>{{ count }} recipients</strong></template>
+        <template v-else>Permissions</template>
+      </h3>
+
+      <!-- Selection strip. Only once the heading can no longer carry the names
+           (2+ selected) — with one recipient the heading already says who.
+           Scrolls sideways rather than wrapping, so it can't push the table
+           down as the selection grows. -->
+      <ul
+        v-if="count > 1"
+        class="perm-chips"
+        :aria-label="`${count} recipients selected`"
+      >
+        <li v-for="(r, i) in selectedRecipients" :key="r.id" class="perm-chip">
+          <span class="perm-chip__name">{{ r.name }}</span>
+          <button
+            type="button"
+            class="perm-chip__remove"
+            :aria-label="`Remove ${r.name} from the selection`"
+            @click="deselect(r.id, i)"
+          >
+            <IconClose class="perm-chip__remove-icon" />
+          </button>
+        </li>
+      </ul>
+    </div>
 
     <div class="permissions-panel__table" role="table" :aria-labelledby="titleId">
       <!-- Header (a11y #23, #24) -->
@@ -101,13 +141,21 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useTooltip } from '../composables/useTooltip.js'
 import IconSort from './icons/IconSort.vue'
 import IconUser from './icons/IconUser.vue'
+import IconClose from './icons/IconClose.vue'
+import IconChevronDown from './icons/IconChevronDown.vue'
 
 const props = defineProps({
-  selectedNames: { type: Array, default: () => [] },
-  permissions:   { type: Array, required: true },
+  /** The recipients these rights apply to — `{ id, name }` each */
+  selectedRecipients: { type: Array, default: () => [] },
+  permissions:        { type: Array, required: true },
+  /** True when the panel has replaced the recipient list instead of sitting
+   *  beside it (the narrow layout). Adds the back control. */
+  swapped:            { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['toggle'])
+const emit = defineEmits(['toggle', 'deselect', 'back'])
+
+const count = computed(() => props.selectedRecipients.length)
 
 const panelRef = ref(null)
 
@@ -128,12 +176,31 @@ const ariaChecked = state =>
 const uid     = Math.random().toString(36).slice(2, 8)
 const titleId = `perm-panel-title-${uid}`
 
-const titleText = computed(() => {
-  const n = props.selectedNames.length
-  if (n === 0) return null
-  if (n === 1) return props.selectedNames[0]
-  return `${n} recipients`
-})
+const titleRef = ref(null)
+const backRef  = ref(null)
+
+/**
+ * Where focus lands when the panel takes over the dialog. The back control,
+ * not the heading — it comes first in the DOM, so landing on the heading
+ * would leave the only way out *behind* the caret. The view change and whose
+ * rights these are get announced through the dialog's status region instead.
+ */
+defineExpose({ focusEntry: () => (backRef.value ?? titleRef.value)?.focus() })
+
+/**
+ * Drop a recipient from the selection. The chip the click landed on is about
+ * to be destroyed, so focus has to be placed somewhere deliberate or it falls
+ * to <body>, outside the dialog (SC 2.4.3).
+ */
+function deselect(id, index) {
+  emit('deselect', id)
+  nextTick(() => {
+    const chips = [...(panelRef.value?.querySelectorAll('.perm-chip__remove') ?? [])]
+    // Below two selected the strip disappears entirely — land on the heading
+    if (chips.length === 0) titleRef.value?.focus()
+    else chips[Math.min(index, chips.length - 1)].focus()
+  })
+}
 
 // Truncated permission names reveal on hover *and* on focus (a11y #17)
 const tip = useTooltip()
@@ -218,12 +285,127 @@ const sortedPermissions = computed(() => {
   overflow: hidden;
 }
 
+.permissions-panel__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .permissions-panel__title {
   font-size: 14px;
   font-weight: 400;
   line-height: 1;
   color: #212121;
   flex-shrink: 0;
+}
+
+/* The heading takes focus when the panel takes over the dialog; it is not a
+   control, so it gets no focus ring of its own */
+.permissions-panel__title:focus {
+  outline: none;
+}
+
+/* ── Back control (swapped layout only) ── */
+.permissions-panel__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  /* 44px target without 44px of visible chrome */
+  margin: -12px -8px -12px -6px;
+  padding: 12px 8px 12px 6px;
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--color-brand-600);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition-default);
+}
+
+.permissions-panel__back:hover {
+  background: var(--color-brand-50);
+}
+
+.permissions-panel__back:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+.permissions-panel__back-icon {
+  transform: rotate(90deg);
+  flex-shrink: 0;
+}
+
+/* ── Selection strip ── */
+.perm-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  /* One line that scrolls sideways — wrapping would push the table down as
+     the selection grows */
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #dddddd transparent;
+}
+
+.perm-chips::-webkit-scrollbar        { height: 4px; }
+.perm-chips::-webkit-scrollbar-track  { background: transparent; }
+.perm-chips::-webkit-scrollbar-thumb  { background: #dddddd; border-radius: 999px; }
+
+.perm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  max-width: 180px;
+  padding: 3px 4px 3px 8px;
+  background: var(--color-brand-50);
+  border: 1px solid var(--color-brand-100);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--color-brand-600);
+}
+
+.perm-chip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perm-chip__remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  background: transparent;
+  border-radius: var(--radius-full);
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--transition-default);
+}
+
+.perm-chip__remove:hover {
+  background: var(--color-brand-100);
+}
+
+.perm-chip__remove:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 1px;
+}
+
+.perm-chip__remove-icon {
+  width: 12px;
+  height: 12px;
 }
 
 .permissions-panel__title strong {
@@ -397,26 +579,15 @@ const sortedPermissions = computed(() => {
 
 /* ── Responsive ──────────────────────────────────────────────────────
    Below 1112px the panel is no longer a 608px column beside the list —
-   it is the bottom half of a stacked dialog. A rule separates it from
-   the list above, which the column gap used to do on its own.         */
+   it has replaced the list and fills the dialog. Its internal layout is
+   unchanged, so the header stays put and the table body is still the
+   only thing that scrolls.                                            */
 @media (max-width: 1111px) {
   .permissions-panel {
     width: auto;
-    flex: 0 0 auto;
-    padding: 16px 20px 16px;
-    border-top: 1px solid #f0f0f0;
-    overflow: visible;
-  }
-
-  /* The table gives up its own scroll — the dialog's main column owns it */
-  .permissions-panel__table {
-    flex: 0 0 auto;
-  }
-
-  .perm-table__body {
-    flex: 0 0 auto;
-    min-height: 0;
-    overflow-y: visible;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 20px 20px 16px;
   }
 }
 
