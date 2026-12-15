@@ -33,11 +33,50 @@
       </p>
     </div>
 
+    <!-- ── View switch (narrow layout, advanced mode only) ──
+         On a wide screen the two halves of advanced mode are a split view and
+         need no navigation. There is no room for that here, so they become
+         two named views — and naming both of them at once, permanently, is
+         what makes the second one findable. A link pointing off to one side
+         reads as a label; a tab you are not standing on reads as a place. -->
+    <div
+      v-if="tabsVisible"
+      class="share-dialog__tabs"
+      role="tablist"
+      aria-label="Rights views"
+    >
+      <button
+        v-for="tab in tabs"
+        :key="tab.key"
+        :id="`${uid}-tab-${tab.key}`"
+        ref="tabRefs"
+        type="button"
+        role="tab"
+        class="share-dialog__tab"
+        :class="{ 'share-dialog__tab--active': narrowView === tab.key }"
+        :aria-selected="narrowView === tab.key"
+        :aria-controls="`${uid}-view-${tab.key}`"
+        :aria-label="tab.aria"
+        :tabindex="narrowView === tab.key ? 0 : -1"
+        @click="selectView(tab.key)"
+        @keydown="onTabKeydown"
+      >
+        {{ tab.label }}
+        <span class="share-dialog__tab-count">{{ tab.count }}</span>
+      </button>
+    </div>
+
     <!-- ── Main (row layout: left body + optional right panel) ── -->
     <div class="share-dialog__main">
 
       <!-- Left: search + results -->
-      <div v-show="showList" class="share-dialog__body">
+      <div
+        v-show="showList"
+        :id="`${uid}-view-recipients`"
+        class="share-dialog__body"
+        :role="tabsVisible ? 'tabpanel' : null"
+        :aria-labelledby="tabsVisible ? `${uid}-tab-recipients` : null"
+      >
 
         <!-- Search field — results appear in a dropdown anchored to the input -->
         <div class="share-dialog__search">
@@ -137,19 +176,6 @@
         >
           <div class="share-dialog__section-header">
             <span class="share-dialog__section-label">Shared with:</span>
-
-            <!-- Forward half of the drill-down. Only in the narrow layout,
-                 where the panel isn't on screen beside the list. -->
-            <button
-              v-if="narrow && advancedMode"
-              ref="permLinkRef"
-              type="button"
-              class="share-dialog__section-link"
-              @click="openPermissionsView"
-            >
-              Permissions ({{ selectedIds.length }})
-              <IconChevronDown class="share-dialog__section-link-icon" />
-            </button>
           </div>
           <ul class="share-dialog__list" role="list">
             <li v-for="recipient in recipients" :key="recipient.id">
@@ -192,13 +218,16 @@
       <Transition name="panel">
         <PermissionsPanel
           v-if="showPanel"
+          :id="`${uid}-view-permissions`"
           ref="panelRef"
+          :role="tabsVisible ? 'tabpanel' : null"
+          :aria-labelledby="tabsVisible ? `${uid}-tab-permissions` : null"
           :selected-recipients="selectedRecipients"
           :permissions="combinedPermissions"
           :swapped="swapped"
           @toggle="togglePermission"
           @deselect="handleSelect"
-          @back="openRecipientsView"
+          @show-recipients="selectView('recipients', { focusTab: true })"
         />
       </Transition>
 
@@ -258,7 +287,6 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import IconClose        from './icons/IconClose.vue'
 import IconUser         from './icons/IconUser.vue'
-import IconChevronDown  from './icons/IconChevronDown.vue'
 import ShareItem        from './ShareItem.vue'
 import SuggestionChip   from './SuggestionChip.vue'
 import PermissionsPanel from './PermissionsPanel.vue'
@@ -379,32 +407,68 @@ onBeforeUnmount(() => swapMq?.removeEventListener('change', onSwapChange))
    the recipient list (where you pick who) and the permissions table (where
    you set what). Only one is on screen at a time, and `narrowView` says
    which. Above the breakpoint both are visible and this is ignored. */
-const narrowView  = ref('recipients')
-const permLinkRef = ref(null)
+const narrowView = ref('recipients')
+const tabRefs    = ref([])
+
+/** The view switch exists only where the two halves can't both be on screen */
+const tabsVisible = computed(() => narrow.value && advancedMode.value)
+
+/* Both counts answer "how much is this view about?" — the list holds n
+   people, the table governs the m of them that are ticked. The labels say
+   only the number; the aria-label spells out which number it is. */
+const tabs = computed(() => {
+  const added = recipients.value.length
+  const sel   = selectedIds.value.length
+  return [
+    {
+      key: 'recipients',
+      label: 'Recipients',
+      count: added,
+      aria: `Recipients, ${added} added`,
+    },
+    {
+      key: 'permissions',
+      label: 'Permissions',
+      count: sel,
+      aria: `Permissions, for ${sel} selected ${sel === 1 ? 'recipient' : 'recipients'}`,
+    },
+  ]
+})
 
 /** True when the panel has taken over the dialog rather than sitting beside it */
 const swapped  = computed(() => narrow.value && advancedMode.value && narrowView.value === 'permissions')
 const showPanel = computed(() => advancedMode.value && (!narrow.value || narrowView.value === 'permissions'))
 const showList  = computed(() => !advancedMode.value || !narrow.value || narrowView.value === 'recipients')
 
-/** "Joanna Lee" or "3 recipients" — whatever the panel heading will say */
-const selectionLabel = computed(() => {
-  const sel = selectedRecipients.value
-  return sel.length === 1 ? sel[0].name : `${sel.length} recipients`
-})
-
-// Moving between the two views is a navigation, so announce it and take focus
-// with it — onto the control that leads back the other way (SC 2.4.3).
-function openPermissionsView() {
-  narrowView.value = 'permissions'
-  statusMessage.value = `Permissions for ${selectionLabel.value}. Showing the permissions table.`
-  nextTick(() => panelRef.value?.focusEntry())
+/**
+ * Switch views.
+ *
+ * Focus stays on the tab, as it does in any tab set — `aria-selected` is what
+ * carries the change, so no status announcement is needed and none is made.
+ * `focusTab` is for the callers that aren't a tab themselves, such as the
+ * strip's "+N more": they move the view, so they must move focus onto it too
+ * or focus is left pointing at something that has just gone (SC 2.4.3).
+ */
+function selectView(key, { focusTab = false } = {}) {
+  narrowView.value = key
+  if (!focusTab) return
+  nextTick(() => tabRefs.value[tabs.value.findIndex(t => t.key === key)]?.focus())
 }
 
-function openRecipientsView() {
-  narrowView.value = 'recipients'
-  statusMessage.value = 'Recipients. Showing the list of recipients.'
-  nextTick(() => permLinkRef.value?.focus())
+/* Roving tabindex: only the selected tab is a tab stop, and the arrow keys
+   move between them (WAI-ARIA tabs pattern, automatic activation). */
+function onTabKeydown(e) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+  const list = tabs.value
+
+  if (step !== undefined) {
+    e.preventDefault()
+    const i = list.findIndex(t => t.key === narrowView.value)
+    selectView(list[(i + step + list.length) % list.length].key, { focusTab: true })
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault()
+    selectView((e.key === 'Home' ? list[0] : list[list.length - 1]).key, { focusTab: true })
+  }
 }
 
 const selectedRecipients = computed(() =>
@@ -527,8 +591,11 @@ function handleAdvancedOptions() {
     narrowView.value = 'permissions'
     if (narrow.value) {
       statusMessage.value =
-        `Permissions for ${recipients.value[0].name}. Showing the permissions table.`
-      nextTick(() => panelRef.value?.focusEntry())
+        `Advanced options. Recipients and Permissions are now two views; showing Permissions for ${recipients.value[0].name}.`
+      // The tab bar has only just appeared — put the caret on it, so the
+      // switch is the next thing reached rather than something to go hunting
+      // for behind the table.
+      nextTick(() => tabRefs.value[1]?.focus())
     }
   }
   emit('advanced-options')
@@ -905,47 +972,85 @@ function onComboKeydown(e) {
   border-radius: 2px;
 }
 
+/* ── View switch (narrow layout, advanced mode) ──
+   Two equal halves of the dialog's width, so neither reads as the primary
+   one and the pair reads as a switch rather than as a button with a label
+   next to it. The selected tab is marked by the underline *and* by weight
+   and colour, so it survives a greyscale print and a colour deficiency. */
+.share-dialog__tabs {
+  display: flex;
+  flex-shrink: 0;
+  margin: 8px 20px 0;
+  /* The house divider weight — the active underline carries the state, so
+     the track only has to say "these two belong to one strip" */
+  border-bottom: 1px solid var(--color-neutral-100);
+}
+
+.share-dialog__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  /* 44px of target for a 37px-looking control (SC 2.5.8) */
+  min-height: 44px;
+  padding: 0 8px;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--color-neutral-600);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--transition-default), border-color var(--transition-default);
+}
+
+.share-dialog__tab:hover {
+  color: var(--color-neutral-800);
+}
+
+.share-dialog__tab--active {
+  color: var(--color-brand-600);
+  border-bottom-color: var(--color-brand-600);
+}
+
+.share-dialog__tab:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+
+/* The count rides along in a pill so the label stays readable as it changes */
+.share-dialog__tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  background: var(--color-neutral-100);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--color-neutral-700);
+}
+
+.share-dialog__tab--active .share-dialog__tab-count {
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
+}
+
 /* ── Section header (shared by results + shared-with) ── */
 .share-dialog__section-header {
   padding: 0 10px;
   min-height: 18px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-  flex-shrink: 0;
-}
-
-/* ── Forward half of the narrow drill-down ── */
-.share-dialog__section-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  /* 44px target without 44px of visible chrome */
-  margin: -13px -6px -13px 0;
-  padding: 13px 6px 13px 8px;
-  background: transparent;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-  color: var(--color-brand-600);
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--transition-default);
-}
-
-.share-dialog__section-link:hover {
-  background: var(--color-brand-50);
-}
-
-.share-dialog__section-link:focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: -2px;
-}
-
-.share-dialog__section-link-icon {
-  transform: rotate(-90deg);
   flex-shrink: 0;
 }
 
@@ -1148,6 +1253,7 @@ function onComboKeydown(e) {
   .share-dialog__subtitle     { padding: 8px 16px 0; }
   .share-dialog__search       { padding: 0 16px; }
   .suggestions                { padding: 10px 16px 0; }
+  .share-dialog__tabs         { margin: 8px 16px 0; }
   .share-dialog__results      { padding: 16px 8px 16px; }
   .share-dialog__footer       { padding: 12px 16px 16px; }
 

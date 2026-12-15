@@ -30,7 +30,7 @@ Invite people to an item. Width **488px** (fluid below that — see [Responsive 
 
 ### Rights (`RightsDialog.vue`) — advanced
 Invite people **and** manage granular permissions. Width **488px**, expands to **1048px** —
-or becomes a two-view drill-down when there isn't room for that, see
+or splits into two tabbed views when there isn't room for that, see
 [Responsive behaviour](#6-responsive-behaviour).
 
 - Each recipient has a **permission dropdown**: `Read/display`, `Write/modify`, `Full access`, `Custom`.
@@ -107,15 +107,12 @@ Props:
                             //   { id, name, allow, deny, delegate } where
                             //   allow/deny/delegate ∈ 'all' | 'some' | 'none'
   swapped:            Bool  // true when the panel has replaced the recipient list
-                            //   instead of sitting beside it — adds the back control
+                            //   instead of sitting beside it — brings in the strip
 
 Events:
   toggle(permId, column)    // a checkbox was toggled; column ∈ 'allow' | 'deny' | 'delegate'
   deselect(recipientId)     // a selection chip's × was clicked
-  back()                    // the back control was clicked (swapped layout only)
-
-Exposed:
-  focusEntry()              // put focus where the view starts — the back control
+  show-recipients()         // the strip's "+N more" was clicked
 ```
 The panel is **presentational** — it does not mutate data. It renders each cell in one of three
 states (blue = `'all'`, grey = `'some'`, empty = `'none'`), emits `toggle`, and the parent
@@ -124,10 +121,22 @@ states (blue = `'all'`, grey = `'some'`, empty = `'none'`), emits `toggle`, and 
 **Heading and selection strip.** With one recipient selected the heading reads
 `Permissions for "Joanna Lee"` — exactly as designed, and no strip, because the heading
 already says who. With two or more it becomes `Permissions for 3 recipients` and a row of
-removable chips appears underneath naming each one. That row is the answer to "which of my
-50 recipients am I editing?", and it stays visible wherever you are in the table, in both
-layouts. It is one line that scrolls sideways; wrapping would push the table down as the
-selection grew.
+removable chips appears underneath naming each one.
+
+The strip only exists in the **swapped (narrow) layout**. Beside the recipient list it
+would just repeat the ticked rows, and charge the table a row of height to do it.
+
+It is **always exactly one line, 24px**, whatever the selection. `measureChips()` sums
+the real chip widths against the strip's width — names run from "Ana Sá" to "Dr. Wolfgang
+Schmidt-Hausmann", so a fixed count would either waste the line or overrun it — and
+whatever doesn't fit becomes `+N more`, a button that switches to the Recipients view.
+There is no sideways scroll: a scroll here would hide names behind a gesture nobody goes
+looking for, and the recipient list is already the surface built for a long selection.
+
+The measurement puts the strip back to showing every chip before it reads the widths.
+That never reaches the screen — Vue flushes both renders in the same microtask
+checkpoint, before paint, and `overflow: hidden` clips the extra chips either way.
+A `ResizeObserver` on the panel re-runs it when the dialog's width changes.
 
 ---
 
@@ -242,44 +251,56 @@ reflow instead of spilling off the screen. Nothing about the wide layout changed
 | Width | Rights | Share / Invite |
 | --- | --- | --- |
 | ≥ 1112px | Permissions panel **beside** the list (440 + 608) | 488px |
-| < 1112px | Panel **replaces** the list — a drill-down | 488px |
+| < 1112px | Panel **replaces** the list — two tabbed views | 488px |
 | ≤ 540px | Full-bleed sheet, footer stacks | Full-bleed sheet, buttons full width |
 
 **1112px is a content measurement, not a device size** — 440 (list) + 608 (panel) +
 64 (the stage's padding). If the dialog is dropped into a host with different
 chrome, re-derive it; it is not one of the `--bp-*` values in `tokens.css`.
 
-### The narrow drill-down
+### The narrow layout: two tabbed views
 
 Below 1112px, advanced mode is **two views, one at a time**, not one tall scrolling
 column. Stacking them was tried first and thrown away: with 50 recipients the
 permissions table sat a very long scroll below the list, and once you got there you
 could no longer see who you had selected.
 
+The switch is a **tab bar**, sitting between the dialog header and the swapping area:
+
 ```
- recipients view                     permissions view
- ┌───────────────────────┐           ┌───────────────────────┐
- │ search                │           │ ‹ Recipients          │
- │ Shared with:  Perms(3)│──────────▶│ Permissions for 3 …   │
- │ ☑ Joanna Lee          │◀──────────│ [chip][chip][chip]    │
- │ ☑ João Morgado        │           │ Name  Allow Deny Del. │
- │ ☐ Julia Santos        │           │ …                     │
- │ Hide advanced options │           │ Hide advanced options │
- └───────────────────────┘           └───────────────────────┘
+ ┌─────────────────────────────────────┐
+ │ Rights for …                      ✕ │
+ │ Grant rights for individuals, …     │
+ │ ┌─────────────┬─────────────┐       │
+ │ │ Recipients 11│ Permissions 3│ ◀── always both, always visible
+ │ └─────────────┴━━━━━━━━━━━━━┘       │
+ │ Permissions for 3 recipients        │
+ │ [Joanna Lee ×][João Morgado ×][+1 …]│
+ │ Name      Allow   Deny   Delegate   │
+ │ …                                   │
+ │ Hide advanced options  Cancel Share │
+ └─────────────────────────────────────┘
 ```
 
-- **Forward**: `Permissions (n) ›` in the "Shared with:" header, rendered only when narrow.
-- **Back**: `‹ Recipients` in the panel header, rendered only when `swapped`.
-- Both keep you **inside** advanced mode — the checkboxes and the selection survive the
-  trip. Only the footer link leaves advanced mode, and it clears the selection as before.
+This replaced a pair of one-way controls — `Permissions (n) ›` in the "Shared with:"
+header and `‹ Recipients` in the panel header. They worked, but neither told you the
+other view existed until you were already in it: a link pointing off to one side reads
+as a label, where a tab you are not standing on reads as a place. Naming both views at
+once, permanently, is the whole point.
+
+- Both tabs keep you **inside** advanced mode — the checkboxes and the selection survive
+  the trip. Only the footer link leaves advanced mode, and it clears the selection.
+- The counts answer "how much is this view about?": the list holds *n* people, the table
+  governs the *m* of them that are ticked. The labels show only the number; the
+  `aria-label` spells out which number it is.
 - Entering advanced mode always sets the view to `permissions`, whatever the width. So
   narrowing a wide dialog mid-edit leaves you looking at the table you were working in,
   rather than throwing you back to the list.
 
 State lives in `RightsDialog`: `narrow` (a `matchMedia` listener on the same query the
-stylesheet uses — **keep the two in step**), `narrowView`, and the derived `swapped` /
-`showPanel` / `showList`. Visibility is driven from that state rather than from a CSS
-`display: none`, because the two views also need different focus behaviour.
+stylesheet uses — **keep the two in step**), `narrowView`, `tabsVisible`, and the derived
+`swapped` / `showPanel` / `showList`. Visibility is driven from that state rather than
+from a CSS `display: none`, because the two views also need different focus behaviour.
 
 ### Scrolling
 
@@ -291,7 +312,8 @@ There is never more than one scroll area on screen:
 | Recipients (narrow) | the recipient list |
 | Permissions (narrow) | the table body |
 
-The selection strip scrolls horizontally, which doesn't compete with any of them.
+The selection strip does **not** scroll — it is clipped to one line and overflows into
+a `+N more` button instead, so it never competes with the table body.
 
 ### How the height is capped
 
@@ -306,21 +328,32 @@ the dialog goes back to spilling.
 
 ### Accessibility notes on the responsive work
 
-- Moving between the two views is a navigation: each move announces through the
-  dialog's existing `role="status"` region (`"Permissions for 3 recipients. Showing
-  the permissions table."`) and moves focus onto the control that leads back the
-  other way — forward lands on `‹ Recipients`, back lands on `Permissions (n) ›`.
-- Focus lands on the **back control, not the heading**. The back control comes first
-  in the DOM, so landing on the heading would leave the only way out behind the caret.
-  The heading's content is in the announcement instead.
+- The switch is a real **WAI-ARIA tab set**: `role="tablist"` / `role="tab"` with
+  `aria-selected` and `aria-controls`, and each view carries `role="tabpanel"` +
+  `aria-labelledby` **only while the tabs exist** (side by side there is nothing to
+  label them). `aria-selected` is what announces the change, so no `role="status"`
+  message is fired on a switch — that would say it twice.
+- **Roving tabindex**: only the selected tab is a tab stop (`tabindex="0"`, the other
+  `-1`), and ←/→/Home/End move between them with automatic activation. Verified the
+  tab bar contributes exactly one stop to the dialog's tab order. The focus trap's
+  `el.tabIndex >= 0` filter is what makes this work — don't remove it.
+- Focus **stays on the tab** after a switch, as in any tab set. Callers that aren't a
+  tab — the strip's `+N more` — pass `focusTab: true`, because they move the view and
+  so must move focus with it or leave it pointing at something that has just gone
+  (SC 2.4.3).
+- Turning advanced mode on in the narrow layout makes the tab bar appear out of
+  nowhere, so that one *does* announce through `role="status"`, and focus goes to the
+  Permissions tab — the switch is then the next thing reached rather than something to
+  go hunting for behind the table.
 - Removing a selection chip destroys the button that was clicked, so focus is moved
   to the chip that takes its place — or to the heading when the strip disappears
-  (SC 2.4.3). Same class of bug as recipient removal, same fix.
+  (SC 2.4.3). It waits a frame rather than a tick, because the strip re-measures first.
 - The hidden view is hidden with `v-show` (`display: none`), so its controls drop out
-  of the focus trap automatically — verified, the search field and `Permissions (n) ›`
-  are not tab stops while the table is showing.
-- Both drill-down controls have 44px targets via negative margins, so they meet
-  SC 2.5.8 without 44px of visible chrome.
+  of the focus trap automatically — verified, the search field is not a tab stop while
+  the table is showing.
+- The tabs are 44px tall for SC 2.5.8 though they read as a 37px strip, and the
+  selected one is marked by weight and colour as well as the underline, so it survives
+  greyscale and colour deficiency.
 - The footer stacks with `flex-direction: column`, **not** `column-reverse` — DOM
   order stays the visual order, so focus order still matches what is on screen.
 

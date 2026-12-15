@@ -1,21 +1,6 @@
 <template>
   <div ref="panelRef" class="permissions-panel">
     <div class="permissions-panel__header">
-      <!-- Drill-down back control. Only exists in the swapped (narrow) layout,
-           where the panel has replaced the recipient list rather than sitting
-           beside it. -->
-      <button
-        v-if="swapped"
-        ref="backRef"
-        type="button"
-        class="permissions-panel__back"
-        aria-label="Back to recipients"
-        @click="emit('back')"
-      >
-        <IconChevronDown class="permissions-panel__back-icon" />
-        Recipients
-      </button>
-
       <h3 :id="titleId" ref="titleRef" class="permissions-panel__title" tabindex="-1">
         <template v-if="count === 1">Permissions for <strong>"{{ selectedRecipients[0].name }}"</strong></template>
         <template v-else-if="count > 1">Permissions for <strong>{{ count }} recipients</strong></template>
@@ -26,13 +11,19 @@
            recipient list is off screen and nothing else says who these rights
            apply to. Beside the list it would only repeat the ticked rows.
            Only once the heading can no longer carry the names either (2+
-           selected) — with one recipient the heading already says who. -->
+           selected) — with one recipient the heading already says who.
+
+           Exactly one line, always. Whatever doesn't fit becomes a count that
+           leads back to the recipient list, which is the place built to handle
+           a long selection — a sideways scroll here would only hide names
+           behind a gesture nobody goes looking for. -->
       <ul
         v-if="showChips"
+        ref="chipsRef"
         class="perm-chips"
         :aria-label="`${count} recipients selected`"
       >
-        <li v-for="(r, i) in selectedRecipients" :key="r.id" class="perm-chip">
+        <li v-for="(r, i) in visibleRecipients" :key="r.id" class="perm-chip">
           <span class="perm-chip__name">{{ r.name }}</span>
           <button
             type="button"
@@ -41,6 +32,16 @@
             @click="deselect(r.id, i)"
           >
             <IconClose class="perm-chip__remove-icon" />
+          </button>
+        </li>
+        <li v-if="hiddenCount > 0" class="perm-chips__more-item">
+          <button
+            type="button"
+            class="perm-chips__more"
+            :aria-label="`${hiddenCount} more selected — show the recipient list`"
+            @click="emit('show-recipients')"
+          >
+            +{{ hiddenCount }} more
           </button>
         </li>
       </ul>
@@ -143,18 +144,17 @@ import { useTooltip } from '../composables/useTooltip.js'
 import IconSort from './icons/IconSort.vue'
 import IconUser from './icons/IconUser.vue'
 import IconClose from './icons/IconClose.vue'
-import IconChevronDown from './icons/IconChevronDown.vue'
 
 const props = defineProps({
   /** The recipients these rights apply to — `{ id, name }` each */
   selectedRecipients: { type: Array, default: () => [] },
   permissions:        { type: Array, required: true },
   /** True when the panel has replaced the recipient list instead of sitting
-   *  beside it (the narrow layout). Adds the back control. */
+   *  beside it (the narrow layout). Brings in the selection strip. */
   swapped:            { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['toggle', 'deselect', 'back'])
+const emit = defineEmits(['toggle', 'deselect', 'show-recipients'])
 
 const count = computed(() => props.selectedRecipients.length)
 
@@ -164,6 +164,83 @@ const count = computed(() => props.selectedRecipients.length)
 const showChips = computed(() => props.swapped && count.value > 1)
 
 const panelRef = ref(null)
+
+/* ── How many chips fit on the one line ──────────────────────────────
+   Measured rather than guessed: names run from "Ana Sá" to "Dr. Wolfgang
+   Schmidt-Hausmann", so any fixed count would either waste the line or
+   overrun it. `Infinity` means "show everything" — the state the strip is
+   put into for the measurement itself. */
+const chipsRef     = ref(null)
+const visibleCount = ref(Infinity)
+
+/** Width kept back for the "+N more" control; see its `min-width` in the CSS */
+const MORE_RESERVE = 76
+
+const visibleRecipients = computed(() => props.selectedRecipients.slice(0, visibleCount.value))
+const hiddenCount       = computed(() => count.value - visibleRecipients.value.length)
+
+/**
+ * Work out where the line runs out.
+ *
+ * Every chip has to be in the DOM to be measured, so the strip is first put
+ * back to showing all of them. That never reaches the screen: Vue flushes
+ * both renders in the same microtask checkpoint, before the browser paints,
+ * and the overflow is clipped to one line either way.
+ */
+function measureChips() {
+  if (!showChips.value) return
+  visibleCount.value = Infinity
+  nextTick(() => {
+    const el = chipsRef.value
+    if (!el) return
+
+    const chips = [...el.querySelectorAll('.perm-chip')]
+    if (chips.length === 0) return
+
+    const gap  = parseFloat(getComputedStyle(el).columnGap) || 0
+    const room = el.clientWidth
+    const width = (c, i) => c.offsetWidth + (i ? gap : 0)
+
+    // Everything fits — no counter, no reserve needed
+    if (chips.reduce((w, c, i) => w + width(c, i), 0) <= room) {
+      visibleCount.value = count.value
+      return
+    }
+
+    const budget = room - MORE_RESERVE - gap
+    let used = 0
+    let fit  = 0
+    for (const [i, c] of chips.entries()) {
+      used += width(c, i)
+      if (used > budget) break
+      fit++
+    }
+    // One name on screen beats none, even in a very narrow dialog
+    visibleCount.value = Math.max(1, fit)
+  })
+}
+
+watch(
+  () => [props.selectedRecipients.map(r => r.id).join('|'), props.swapped],
+  measureChips,
+)
+
+/* Re-measure when the dialog itself is resized. Width only: the strip's own
+   height is fixed, so reacting to height would just feed the observer. */
+let ro = null
+let lastWidth = 0
+onMounted(() => {
+  measureChips()
+  if (!window.ResizeObserver || !panelRef.value) return
+  ro = new ResizeObserver(([entry]) => {
+    const w = entry.contentRect.width
+    if (w === lastWidth) return
+    lastWidth = w
+    measureChips()
+  })
+  ro.observe(panelRef.value)
+})
+onBeforeUnmount(() => ro?.disconnect())
 
 // Column definitions drive both the header and the body cells, so their labels
 // and sort keys can't drift apart
@@ -183,15 +260,6 @@ const uid     = Math.random().toString(36).slice(2, 8)
 const titleId = `perm-panel-title-${uid}`
 
 const titleRef = ref(null)
-const backRef  = ref(null)
-
-/**
- * Where focus lands when the panel takes over the dialog. The back control,
- * not the heading — it comes first in the DOM, so landing on the heading
- * would leave the only way out *behind* the caret. The view change and whose
- * rights these are get announced through the dialog's status region instead.
- */
-defineExpose({ focusEntry: () => (backRef.value ?? titleRef.value)?.focus() })
 
 /**
  * Drop a recipient from the selection. The chip the click landed on is about
@@ -200,12 +268,14 @@ defineExpose({ focusEntry: () => (backRef.value ?? titleRef.value)?.focus() })
  */
 function deselect(id, index) {
   emit('deselect', id)
-  nextTick(() => {
+  // One frame later, not one tick: the strip re-measures itself first, so the
+  // chip that ends up at this index isn't settled until after that.
+  nextTick(() => requestAnimationFrame(() => {
     const chips = [...(panelRef.value?.querySelectorAll('.perm-chip__remove') ?? [])]
     // Below two selected the strip disappears entirely — land on the heading
     if (chips.length === 0) titleRef.value?.focus()
     else chips[Math.min(index, chips.length - 1)].focus()
-  })
+  }))
 }
 
 // Truncated permission names reveal on hover *and* on focus (a11y #17)
@@ -312,58 +382,54 @@ const sortedPermissions = computed(() => {
   outline: none;
 }
 
-/* ── Back control (swapped layout only) ── */
-.permissions-panel__back {
+/* ── Selection strip ── */
+.perm-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* Exactly one chip tall, whatever the selection. Wrapping is on only so the
+     overflow has somewhere to go during the measurement — `overflow: hidden`
+     keeps it off the screen, and `measureChips()` then trims it to what fits.
+     No scrollbar: the "+N more" control is the way to the rest. */
+  flex-wrap: wrap;
+  height: 24px;
+  overflow: hidden;
+  list-style: none;
+}
+
+/* ── Overflow counter ── */
+.perm-chips__more-item {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.perm-chips__more {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  align-self: flex-start;
-  /* 44px target without 44px of visible chrome */
-  margin: -12px -8px -12px -6px;
-  padding: 12px 8px 12px 6px;
+  /* Kept in step with MORE_RESERVE in the script */
+  min-width: 76px;
+  height: 24px;
+  padding: 0 8px;
   background: transparent;
-  font-size: var(--text-sm);
+  border: 1px dashed var(--color-brand-100);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  line-height: 1;
+  line-height: 16px;
   color: var(--color-brand-600);
-  border-radius: var(--radius-sm);
+  white-space: nowrap;
   cursor: pointer;
   transition: background var(--transition-default);
 }
 
-.permissions-panel__back:hover {
+.perm-chips__more:hover {
   background: var(--color-brand-50);
 }
 
-.permissions-panel__back:focus-visible {
+.perm-chips__more:focus-visible {
   outline: 2px solid var(--color-border-focus);
-  outline-offset: -2px;
+  outline-offset: 1px;
 }
-
-.permissions-panel__back-icon {
-  transform: rotate(90deg);
-  flex-shrink: 0;
-}
-
-/* ── Selection strip ── */
-.perm-chips {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  /* One line that scrolls sideways — wrapping would push the table down as
-     the selection grows */
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 2px;
-  list-style: none;
-  scrollbar-width: thin;
-  scrollbar-color: #dddddd transparent;
-}
-
-.perm-chips::-webkit-scrollbar        { height: 4px; }
-.perm-chips::-webkit-scrollbar-track  { background: transparent; }
-.perm-chips::-webkit-scrollbar-thumb  { background: #dddddd; border-radius: 999px; }
 
 .perm-chip {
   display: inline-flex;

@@ -45,16 +45,18 @@ The full variant for fine-grained access control.
 Both dialogs reflow rather than spilling off a narrow window.
 
 - **Wide (≥1112px)** — advanced options opens the permissions panel *beside* the recipient list, as designed.
-- **Narrower** — the panel **replaces** the list instead: a drill-down, with `Permissions (n) ›` in the list header and `‹ Recipients` in the panel header. You never scroll past the recipients to reach the table, and there is never more than one scroll area on screen.
+- **Narrower** — the panel **replaces** the list instead, and the two become **tabs**: `Recipients 11 | Permissions 3`, both named on screen at all times so neither view can be missed. Arrow keys move between them. You never scroll past the recipients to reach the table, and there is never more than one scroll area on screen.
 - **≤540px** — the dialog becomes a full-bleed sheet: tighter padding, stacked footer, full-width buttons, and a narrower permissions table.
 
-With two or more recipients selected, the panel heading is followed by a **row of
-removable chips** naming each one — so "which of my 50 recipients does this apply
-to?" has an answer wherever you are in the table, in either layout.
+In the narrow layout, with two or more recipients selected, the panel heading is
+followed by a **row of removable chips** naming each one — so "which of my 50
+recipients does this apply to?" has an answer wherever you are in the table. The row
+is always exactly one line: whatever doesn't fit becomes `+N more`, which takes you
+to the Recipients tab rather than hiding names behind a sideways scroll.
 
 The dialog always caps itself at the height of the space it is given. See
-[HANDOVER.md § 6](HANDOVER.md#6-responsive-behaviour) for the drill-down's state
-model and the one thing a host app has to provide.
+[HANDOVER.md § 6](HANDOVER.md#6-responsive-behaviour) for the state model and the one
+thing a host app has to provide.
 
 ## Tech
 
