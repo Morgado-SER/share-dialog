@@ -34,7 +34,7 @@
     </div>
 
     <!-- ── Main (row layout: left body + optional right panel) ── -->
-    <div class="share-dialog__main">
+    <div class="share-dialog__main" @scroll="onResultsScroll">
 
       <!-- Left: search + results -->
       <div class="share-dialog__body">
@@ -1020,25 +1020,29 @@ function onComboKeydown(e) {
 
   .share-dialog__main {
     flex-direction: column;
-    /* Safety valve: on a very short window the two halves can't both reach
-       their floor, so the stacked column scrolls rather than clipping. */
+  }
+
+  /* One scroll, not three. Stacked, the main column is the only scroller:
+     the recipient list and the permissions table below it both run at their
+     natural height, and the panel is allowed to sit below the fold. */
+  .share-dialog--expanded .share-dialog__main {
     overflow-y: auto;
   }
 
-  /* The left column stops being a fixed 440px rail and becomes the top half.
-     It takes only the height its content needs so the panel below gets the
-     rest — with the recipient list capped, and scrolling past the cap. */
+  /* The left column stops being a fixed 440px rail and becomes the top half */
   .share-dialog--expanded .share-dialog__body {
     flex: 0 0 auto;
     width: auto;
     min-height: 0;
     padding-top: 16px;
+    overflow: visible;
   }
 
   .share-dialog--expanded .share-dialog__results {
-    flex: 0 1 auto;
-    min-height: 96px;
-    max-height: clamp(96px, 26vh, 240px);
+    flex: 0 0 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
   }
 
   /* The panel arrives from below, matching where it now lives */

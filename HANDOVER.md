@@ -243,15 +243,19 @@ ordinary page scrolling.
 (a `100dvh` overlay, or an explicit height) or `max-height: 100%` is ignored and
 the dialog goes back to spilling.
 
-### How the stacked layout divides the space
+### One scroll, not three
 
-- Recipient list: content height, capped at `clamp(96px, 26vh, 240px)`, scrolls past that.
-- Permissions panel: takes the rest, floor of 160px.
-- `.share-dialog__main` gets `overflow-y: auto` as a safety valve — on a very short
-  window the two floors can't both be met, so the column scrolls rather than clipping.
-  On a normal window that scrollbar never appears.
-- Below 540px the permission table's action columns narrow to 72px and the header
-  labels drop to 12px, so "Delegate" and its sort control still fit.
+Stacked and expanded, `.share-dialog__main` is the **only** scroll container.
+`.share-dialog__results` and `.perm-table__body` both give up their own
+`overflow-y` and run at natural height, so the permissions panel simply sits
+below the fold. Three nested scrollbars in a 488px column was unusable.
+
+Those overrides are scoped to `.share-dialog--expanded`, so the un-expanded
+narrow dialog keeps its single inner scroll on the recipient list (the footer
+has to stay visible there).
+
+Below 540px the permission table's action columns narrow to 72px and the header
+labels drop to 12px, so "Delegate" and its sort control still fit.
 
 ### Accessibility notes on the responsive work
 

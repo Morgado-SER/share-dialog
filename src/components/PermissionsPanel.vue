@@ -402,10 +402,21 @@ const sortedPermissions = computed(() => {
 @media (max-width: 1111px) {
   .permissions-panel {
     width: auto;
-    flex: 1 0 auto;
-    min-height: 160px;
+    flex: 0 0 auto;
     padding: 16px 20px 16px;
     border-top: 1px solid #f0f0f0;
+    overflow: visible;
+  }
+
+  /* The table gives up its own scroll — the dialog's main column owns it */
+  .permissions-panel__table {
+    flex: 0 0 auto;
+  }
+
+  .perm-table__body {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow-y: visible;
   }
 }
 
