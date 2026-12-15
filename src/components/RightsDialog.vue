@@ -566,11 +566,15 @@ function onComboKeydown(e) {
   flex-direction: column;
   width: 488px;
   height: 602px;
+  /* Never outgrow the space it is given. The stage has a definite height,
+     so the percentage resolves and the dialog shrinks instead of spilling. */
+  max-width: 100%;
+  max-height: 100%;
   background: var(--color-neutral-0);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
   overflow: hidden;
-  transition: width 240ms ease;
+  transition: width 240ms ease, height 240ms ease;
 }
 
 .share-dialog--expanded {
@@ -993,6 +997,91 @@ function onComboKeydown(e) {
 .share-dialog__btn--primary:hover {
   background: var(--color-brand-700);
   border-color: var(--color-brand-700);
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────
+   One dialog, two layouts.
+
+   ≥1112px  the permissions panel sits beside the recipient list.
+            440 (list) + 608 (panel) + 64 (stage padding) = 1112.
+   <1112px  the two stack vertically — list on top, panel underneath —
+            and expanding makes the dialog taller instead of wider.
+            Each half keeps its own scroll area, so neither one pushes
+            the other out of view.
+   ≤540px   the dialog fills the stage like a sheet and the footer
+            stacks, with the buttons full width.                       */
+
+@media (max-width: 1111px) {
+  /* Advanced options now costs height, not width */
+  .share-dialog--expanded {
+    width: 488px;
+    height: 820px;
+  }
+
+  .share-dialog__main {
+    flex-direction: column;
+    /* Safety valve: on a very short window the two halves can't both reach
+       their floor, so the stacked column scrolls rather than clipping. */
+    overflow-y: auto;
+  }
+
+  /* The left column stops being a fixed 440px rail and becomes the top half.
+     It takes only the height its content needs so the panel below gets the
+     rest — with the recipient list capped, and scrolling past the cap. */
+  .share-dialog--expanded .share-dialog__body {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 0;
+    padding-top: 16px;
+  }
+
+  .share-dialog--expanded .share-dialog__results {
+    flex: 0 1 auto;
+    min-height: 96px;
+    max-height: clamp(96px, 26vh, 240px);
+  }
+
+  /* The panel arrives from below, matching where it now lives */
+  .panel-enter-from,
+  .panel-leave-to {
+    transform: translateY(12px);
+  }
+}
+
+@media (max-width: 540px) {
+  .share-dialog,
+  .share-dialog--expanded {
+    width: 100%;
+    height: 100%;
+  }
+
+  .share-dialog__header-inner { padding: 16px 16px 4px; }
+  .share-dialog__subtitle     { padding: 8px 16px 0; }
+  .share-dialog__search       { padding: 0 16px; }
+  .suggestions                { padding: 10px 16px 0; }
+  .share-dialog__results      { padding: 16px 8px 16px; }
+  .share-dialog__footer       { padding: 12px 16px 16px; }
+
+  /* Footer stacks. DOM order is kept — the link reads first, as it does
+     on wide screens — so focus order still follows what is on screen. */
+  .share-dialog__footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .share-dialog__link {
+    /* 44px tall target now that it is on its own row (SC 2.5.8) */
+    align-self: flex-start;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .share-dialog__footer-actions .share-dialog__btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 </style>
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="prototype-shell">
+  <div class="prototype-shell" :class="{ 'prototype-shell--stage': isDialogView }">
     <header class="prototype-header">
       <span class="prototype-badge">Prototype</span>
       <!-- Top-level page heading, so the document doesn't start at <h2> (a11y #18) -->
@@ -267,6 +267,11 @@ const SOURCE_FILES = {
 
 const currentSource = computed(() => SOURCE_FILES[view.value])
 
+/* Dialog views pin the shell to the viewport height so the stage below has a
+   definite height — that is what lets a dialog cap itself at `max-height: 100%`.
+   The gallery views keep ordinary page scrolling. */
+const isDialogView = computed(() => ['share', 'rights', 'invite'].includes(view.value))
+
 // Share dialog open/close — the dialog traps focus, so it needs a real way out
 // and somewhere to return focus to (a11y #1, #2)
 const shareOpen       = ref(true)
@@ -307,6 +312,17 @@ function handleAdd(result)  { console.log('Added:', result.name) }
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+/* On the dialog views only, pin the shell to the viewport. .prototype-stage
+   then has a *definite* height, which is what lets a dialog cap itself with
+   `max-height: 100%` instead of spilling off the screen. The gallery views
+   are left alone so they keep scrolling the page as before. */
+.prototype-shell--stage {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* ── Header ── */
@@ -368,11 +384,13 @@ function handleAdd(result)  { console.log('Added:', result.name) }
 /* ── Dialog stage ── */
 .prototype-stage {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-8);
   background: var(--color-bg-page);
+  overflow: auto;
 }
 
 /* ── Dialog trigger (shown while the dialog is closed) ── */
@@ -519,5 +537,47 @@ function handleAdd(result)  { console.log('Added:', result.name) }
 .prototype-source__link:hover {
   color: var(--color-neutral-0);
   background: var(--color-brand-600);
+}
+
+/* ── Responsive chrome ───────────────────────────────────────────────
+   Below 640px the prototype frame gets out of the dialog's way: less
+   padding around the stage, and the tab bar scrolls sideways rather
+   than wrapping (wrapping would eat into the dialog's height). */
+@media (max-width: 640px) {
+  .prototype-header,
+  .prototype-source {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .prototype-nav {
+    padding: 0 var(--space-2);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .prototype-nav__tab {
+    white-space: nowrap;
+  }
+
+  /* Keep the source bar to one line too — wrapped, it eats height the
+     dialog needs. */
+  .prototype-source {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .prototype-source__label,
+  .prototype-source__link {
+    white-space: nowrap;
+  }
+
+  .prototype-stage {
+    padding: var(--space-4);
+  }
+
+  .prototype-gallery {
+    padding: var(--space-6) var(--space-4);
+  }
 }
 </style>

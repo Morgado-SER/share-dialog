@@ -394,4 +394,39 @@ const sortedPermissions = computed(() => {
   background: #d9d9d9;
   border-color: #d9d9d9;
 }
+
+/* ── Responsive ──────────────────────────────────────────────────────
+   Below 1112px the panel is no longer a 608px column beside the list —
+   it is the bottom half of a stacked dialog. A rule separates it from
+   the list above, which the column gap used to do on its own.         */
+@media (max-width: 1111px) {
+  .permissions-panel {
+    width: auto;
+    flex: 1 0 auto;
+    min-height: 160px;
+    padding: 16px 20px 16px;
+    border-top: 1px solid #f0f0f0;
+  }
+}
+
+@media (max-width: 540px) {
+  .permissions-panel {
+    padding: 16px 16px 16px;
+  }
+
+  /* Narrow the action columns and tighten the labels so "Delegate" and
+     its sort control still fit without the column clipping */
+  .perm-table__cell--action {
+    width: 72px;
+    gap: 2px;
+  }
+
+  .perm-table__row--header .perm-table__cell--action {
+    font-size: 12px;
+  }
+
+  .perm-table__cell--name {
+    padding: 0 12px;
+  }
+}
 </style>

@@ -21,7 +21,7 @@ be rebuilt / wired up in the real WebCube application.
 Both share the same search-and-invite core; they differ in what you can do after adding people.
 
 ### Share (`ShareDialog.vue`) — simple
-Invite people to an item. Width **488px**, fixed.
+Invite people to an item. Width **488px** (fluid below that — see [Responsive behaviour](#6-responsive-behaviour)).
 
 - Type in the search field → results list with an **Add** button per row.
 - Already-added people still appear in results, labelled **"Already added"** (no Add).
@@ -29,7 +29,8 @@ Invite people to an item. Width **488px**, fixed.
 - No permission controls — the intent is purely to grant access.
 
 ### Rights (`RightsDialog.vue`) — advanced
-Invite people **and** manage granular permissions. Width **488px**, expands to **1048px**.
+Invite people **and** manage granular permissions. Width **488px**, expands to **1048px** —
+or stacks vertically when there isn't room for that, see [Responsive behaviour](#6-responsive-behaviour).
 
 - Each recipient has a **permission dropdown**: `Read/display`, `Write/modify`, `Full access`, `Custom`.
   Picking a preset fills that recipient's permission table from a template (`Custom` opens the table to edit freely).
@@ -214,7 +215,56 @@ under user spacing overrides. Both are listed in the report's Caveats.
 
 ---
 
-## 6. Design system
+## 6. Responsive behaviour
+
+The dialogs were designed at fixed sizes (488 / 1048 × 602). They now shrink and
+reflow instead of spilling off the screen. Nothing about the wide layout changed.
+
+### Breakpoints
+
+| Width | Rights | Share / Invite |
+| --- | --- | --- |
+| ≥ 1112px | Permissions panel **beside** the list (440 + 608) | 488px |
+| < 1112px | Panel **stacks under** the list; expanding adds height, not width | 488px |
+| ≤ 540px | Full-bleed sheet, footer stacks | Full-bleed sheet, buttons full width |
+
+**1112px is a content measurement, not a device size** — 440 (list) + 608 (panel) +
+64 (the stage's padding). If the dialog is dropped into a host with different
+chrome, re-derive it; it is not one of the `--bp-*` values in `tokens.css`.
+
+### How the height is capped
+
+`.share-dialog` carries `max-height: 100%`, which only resolves if its parent has a
+**definite** height. In the prototype, `App.vue` adds `.prototype-shell--stage` on
+the three dialog views, which pins the shell to `100dvh`. The gallery views keep
+ordinary page scrolling.
+
+**If you port this, the host must give the dialog's container a definite height**
+(a `100dvh` overlay, or an explicit height) or `max-height: 100%` is ignored and
+the dialog goes back to spilling.
+
+### How the stacked layout divides the space
+
+- Recipient list: content height, capped at `clamp(96px, 26vh, 240px)`, scrolls past that.
+- Permissions panel: takes the rest, floor of 160px.
+- `.share-dialog__main` gets `overflow-y: auto` as a safety valve — on a very short
+  window the two floors can't both be met, so the column scrolls rather than clipping.
+  On a normal window that scrollbar never appears.
+- Below 540px the permission table's action columns narrow to 72px and the header
+  labels drop to 12px, so "Delegate" and its sort control still fit.
+
+### Accessibility notes on the responsive work
+
+- The footer stacks with `flex-direction: column`, **not** `column-reverse` — DOM
+  order stays the visual order, so focus order still matches what is on screen.
+- The "advanced options" link gets a 44px-tall target once it is on its own row.
+- `.share-dialog__main` becoming a scroll container does **not** add a tab stop
+  (verified in Chrome — it has focusable children, so Chrome doesn't make it
+  focusable). Tab order in the stacked layout is unchanged.
+
+---
+
+## 7. Design system
 
 - **Tokens:** `src/styles/tokens.css` (colours, spacing, radii, typography, shadows). Prefer these over
   raw hex — a few one-off hex values remain in components where a token didn't exist (e.g. `#e5e5e5`
@@ -222,7 +272,7 @@ under user spacing overrides. Both are listed in the report's Caveats.
 - **Brand:** WebCube primary `#052474`.
 - **Font:** self-hosted **Figtree** variable font (`src/styles/`), weights 400/500/600/700.
 
-## 7. Figma source
+## 8. Figma source
 
 File: `WebCube NEW Dialogs & Controls` (`MVZoWd5ixOh3dF5QUUEOgU`). Key frames:
 
@@ -238,7 +288,7 @@ File: `WebCube NEW Dialogs & Controls` (`MVZoWd5ixOh3dF5QUUEOgU`). Key frames:
 
 ---
 
-## 8. Known limitations / decisions
+## 9. Known limitations / decisions
 
 - **In-memory only** — nothing persists; reload resets the dialog.
 - **Combine = three-state (all/some/none) + bulk-write** (see [Combine semantics](#combine-semantics)).

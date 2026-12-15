@@ -40,6 +40,18 @@ The full variant for fine-grained access control.
 - **Multi-select checkboxes** let you pick several recipients at once; the table then shows their **combined** permissions — each cell is checked (all selected have it), **grey** (only some have it), or empty (none) — and edits apply to everyone selected.
 - Deselect everyone to see the table's empty state; the link toggles back to **Hide advanced options** to collapse.
 
+## Responsive
+
+Both dialogs reflow rather than spilling off a narrow window.
+
+- **Wide (≥1112px)** — advanced options opens the permissions panel *beside* the recipient list, as designed.
+- **Narrower** — the panel **stacks underneath** instead, and expanding makes the dialog taller rather than wider. Each half keeps its own scroll area.
+- **≤540px** — the dialog becomes a full-bleed sheet: tighter padding, stacked footer, full-width buttons, and a narrower permissions table.
+
+The dialog always caps itself at the height of the space it is given. See
+[HANDOVER.md § 6](HANDOVER.md#6-responsive-behaviour) for the one thing a host
+app has to provide for that to work.
+
 ## Tech
 
 - **Vue 3** (`<script setup>` SFCs) + **Vite**

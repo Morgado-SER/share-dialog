@@ -419,6 +419,10 @@ function onComboKeydown(e) {
   flex-direction: column;
   width: 488px;
   height: 602px;
+  /* Never outgrow the space it is given. The stage has a definite height,
+     so the percentage resolves and the dialog shrinks instead of spilling. */
+  max-width: 100%;
+  max-height: 100%;
   background: var(--color-neutral-0);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
@@ -781,5 +785,31 @@ function onComboKeydown(e) {
 .share-dialog__btn--primary:hover {
   background: var(--color-brand-700);
   border-color: var(--color-brand-700);
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────
+   At 540px and under the dialog fills the stage like a sheet, the
+   padding tightens, and the footer buttons run full width.            */
+@media (max-width: 540px) {
+  .share-dialog {
+    width: 100%;
+    height: 100%;
+  }
+
+  .share-dialog__header-inner { padding: 16px 16px 4px; }
+  .share-dialog__subtitle     { padding: 8px 16px 0; }
+  .share-dialog__search       { padding: 0 16px; }
+  .suggestions                { padding: 10px 16px 0; }
+  .share-dialog__results      { padding: 16px 8px 16px; }
+
+  .share-dialog__footer {
+    padding: 12px 16px 16px;
+    gap: 10px;
+  }
+
+  .share-dialog__footer .share-dialog__btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 </style>
