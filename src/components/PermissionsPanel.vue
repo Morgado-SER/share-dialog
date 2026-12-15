@@ -22,12 +22,13 @@
         <template v-else>Permissions</template>
       </h3>
 
-      <!-- Selection strip. Only once the heading can no longer carry the names
-           (2+ selected) — with one recipient the heading already says who.
-           Scrolls sideways rather than wrapping, so it can't push the table
-           down as the selection grows. -->
+      <!-- Selection strip. Only in the swapped (narrow) layout, where the
+           recipient list is off screen and nothing else says who these rights
+           apply to. Beside the list it would only repeat the ticked rows.
+           Only once the heading can no longer carry the names either (2+
+           selected) — with one recipient the heading already says who. -->
       <ul
-        v-if="count > 1"
+        v-if="showChips"
         class="perm-chips"
         :aria-label="`${count} recipients selected`"
       >
@@ -156,6 +157,11 @@ const props = defineProps({
 const emit = defineEmits(['toggle', 'deselect', 'back'])
 
 const count = computed(() => props.selectedRecipients.length)
+
+/* The strip earns its height only when the recipient list is off screen and
+   the heading can't name everyone on its own. Side by side, the ticked rows
+   in the list are already the selection. */
+const showChips = computed(() => props.swapped && count.value > 1)
 
 const panelRef = ref(null)
 
