@@ -372,11 +372,10 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOnOutsideClick)
   align-items: center;
   gap: 24px;
   height: 54px;
-  /* No horizontal padding: the row's box is its content box, so the hover and
-     selected highlight starts exactly where the avatar (or checkbox) does and
-     where the search field above the list does. The list container owns the
-     gutter. */
-  padding: 6px 0;
+  /* The list container owns the gutter, so the row's box already lines up with
+     the search field above it. This padding is the row's own breathing room —
+     it keeps the hover and selected highlight off the avatar and the checkbox. */
+  padding: 6px 10px;
   border-radius: var(--radius-lg);
   width: 100%;
   transition: background var(--transition-default);
