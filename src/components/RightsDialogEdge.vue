@@ -157,7 +157,7 @@
           @scroll="onResultsScroll"
         >
           <div class="share-dialog__section-header">
-            <span class="share-dialog__section-label">Shared with:</span>
+            <span class="share-dialog__section-label">Rights granted:</span>
           </div>
           <ul class="share-dialog__list" role="list">
             <li v-for="recipient in recipients" :key="recipient.id">

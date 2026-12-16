@@ -290,8 +290,9 @@ The switch is a **tab bar**, sitting between the dialog header and the swapping 
  └─────────────────────────────────────┘
 ```
 
-This replaced a pair of one-way controls — `Permissions (n) ›` in the "Shared with:"
-header and `‹ Recipients` in the panel header. They worked, but neither told you the
+This replaced a pair of one-way controls — `Permissions (n) ›` in the recipient list's
+section header (then labelled "Shared with:", now "Rights granted:") and `‹ Recipients`
+in the panel header. They worked, but neither told you the
 other view existed until you were already in it: a link pointing off to one side reads
 as a label, where a tab you are not standing on reads as a place. Naming both views at
 once, permanently, is the whole point.
