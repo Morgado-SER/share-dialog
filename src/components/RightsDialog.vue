@@ -1239,6 +1239,15 @@ function onComboKeydown(e) {
     width: 488px;
   }
 
+  /* The 440px column is only meaningful *beside* the panel. Here the body is
+     the whole dialog, so let it fill — otherwise it keeps the width it had
+     next to a panel that is no longer there, and leaves 48px of dead space
+     down the right-hand side. */
+  .share-dialog--expanded .share-dialog__body {
+    flex: 1 0 0;
+    width: auto;
+  }
+
   /* The panel arrives from the right, like a drill-down */
   .panel-enter-from,
   .panel-leave-to {
