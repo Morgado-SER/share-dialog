@@ -54,6 +54,12 @@ recipients does this apply to?" has an answer wherever you are in the table. The
 is always exactly one line: whatever doesn't fit becomes `+N more`, which takes you
 to the Recipients tab rather than hiding names behind a sideways scroll.
 
+**Rights (rails)** in the nav is a variant of the same dialog that swaps the tab bar for
+vertical rails on the dialog's edges — the view you are not in sits on the side it lives
+on. It is a separate component (`RightsDialogEdge.vue`) so the two can be opened at the
+same width and compared. A rail spends 44px of width instead of 44px of height, which at
+420×820 is worth two more rows of the permissions table.
+
 The dialog always caps itself at the height of the space it is given. See
 [HANDOVER.md § 6](HANDOVER.md#6-responsive-behaviour) for the state model and the one
 thing a host app has to provide.

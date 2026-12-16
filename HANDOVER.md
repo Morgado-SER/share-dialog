@@ -28,6 +28,14 @@ Invite people to an item. Width **488px** (fluid below that — see [Responsive 
 - The **"Shared with"** list shows each recipient; hovering a row reveals a **trash icon** to remove them.
 - No permission controls — the intent is purely to grant access.
 
+### Rights, rails variant (`RightsDialogEdge.vue`) — exploratory
+A **copy** of the Rights dialog that differs in one thing: below 1112px the two views are
+switched by **vertical rails on the dialog's edges** instead of a tab bar at the top. It is a
+separate component on purpose — the two are meant to be opened at the same width and compared,
+and the variant must be free to diverge without putting a `variant` flag through the shipping
+one. If the rails win, fold them into `RightsDialog.vue` and delete this file; if they lose,
+delete this file. See [the rails variant](#the-rails-variant-rightsdialogedgevue).
+
 ### Rights (`RightsDialog.vue`) — advanced
 Invite people **and** manage granular permissions. Width **488px**, expands to **1048px** —
 or splits into two tabbed views when there isn't room for that, see
@@ -301,6 +309,43 @@ State lives in `RightsDialog`: `narrow` (a `matchMedia` listener on the same que
 stylesheet uses — **keep the two in step**), `narrowView`, `tabsVisible`, and the derived
 `swapped` / `showPanel` / `showList`. Visibility is driven from that state rather than
 from a CSS `display: none`, because the two views also need different focus behaviour.
+
+### The rails variant (`RightsDialogEdge.vue`)
+
+Same two views, a different switch. Instead of a tab bar above the content, the view you are
+**not** in sits on the edge it lives on — one rail at a time, 44px wide (36px at ≤540px):
+
+```
+ recipients view                     permissions view
+ ┌──────────────────────┬──┐         ┌──┬──────────────────────┐
+ │ search               │ ›│         │‹ │ Permissions for …    │
+ │ ☑ Joanna Lee         │P │         │R │ [chip][chip][+1 more]│
+ │ ☑ João Morgado       │e │         │e │ Name  Allow Deny Del.│
+ │ ☐ Julia Santos       │r │         │c │ …                    │
+ │                      │m │         │i │                      │
+ │                      │ 2│         │ 3│                      │
+ └──────────────────────┴──┘         └──┴──────────────────────┘
+```
+
+The argument for it: a rail costs the dialog 44px of **width**, where the tab bar costs 44px of
+**height** — and height is what the permissions table is always short of. Measured at 420×820,
+the table shows **8 rows with rails against 6 with tabs**. The direction is also spatially
+honest: the list goes out to the left and is fetched back from the left, which is where it sits
+in the wide layout.
+
+The argument against it: only one rail is visible at a time, so the switch is never a *pair* the
+way tabs are — you can see where you can go, but not that there are exactly two places. It also
+pushes the view's content in by the rail's width, so the table no longer starts on the same
+gutter as the dialog title.
+
+Because there is no `aria-selected` to carry the change, this variant keeps the **announce and
+move focus** behaviour of the original drill-down: each switch writes to the `role="status"`
+region and puts focus on the rail that has just appeared on the opposite edge (SC 2.4.3).
+
+Everything else — `PermissionsPanel`, the selection strip, the chips, `+N more`, the focus trap,
+the 1112px and 540px breakpoints — is shared with `RightsDialog.vue` unchanged. `PermissionsPanel`
+needed no changes at all: `+N more` emits `show-recipients`, and this variant handles it the same
+way.
 
 ### Scrolling
 

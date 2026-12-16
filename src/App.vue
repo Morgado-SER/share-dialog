@@ -18,6 +18,14 @@
         :class="{ 'prototype-nav__tab--active': view === 'rights' }"
         @click="view = 'rights'"
       >Rights</button>
+      <!-- Variant of Rights: the same dialog with a different narrow-layout
+           switch — edge rails instead of a tab bar. Side by side on purpose,
+           so the two can be compared at the same width. -->
+      <button
+        class="prototype-nav__tab"
+        :class="{ 'prototype-nav__tab--active': view === 'rights-edge' }"
+        @click="view = 'rights-edge'"
+      >Rights (rails)</button>
       <!-- Exploratory: revived from the archive, not part of the handoff -->
       <button
         class="prototype-nav__tab"
@@ -74,6 +82,25 @@
         class="prototype-trigger"
         @click="rightsOpen = true"
       >Open Rights dialog</button>
+    </main>
+
+    <!-- Rights dialog, rails variant (advanced) -->
+    <main v-else-if="view === 'rights-edge'" class="prototype-stage">
+      <RightsDialogEdge
+        v-if="rightsEdgeOpen"
+        item-name="Project Alpha — Q3 Report"
+        @close="closeRightsEdge"
+        @cancel="closeRightsEdge"
+        @done="closeRightsEdge"
+        @add="handleAdd"
+      />
+      <button
+        v-else
+        ref="rightsEdgeTriggerRef"
+        type="button"
+        class="prototype-trigger"
+        @click="rightsEdgeOpen = true"
+      >Open Rights dialog (rails)</button>
     </main>
 
     <!-- Invite dialog (exploratory — external invites by email) -->
@@ -219,6 +246,7 @@
 import { ref, computed, nextTick } from 'vue'
 import ShareDialog  from './components/ShareDialog.vue'
 import RightsDialog from './components/RightsDialog.vue'
+import RightsDialogEdge from './components/RightsDialogEdge.vue'
 import InviteDialog from './components/InviteDialog.vue'
 import AvatarItem   from './components/AvatarItem.vue'
 import ShareItem    from './components/ShareItem.vue'
@@ -240,6 +268,14 @@ const SOURCE_FILES = {
   ],
   rights: [
     'src/components/RightsDialog.vue',
+    'src/components/PermissionsPanel.vue',
+    'src/components/ShareItem.vue',
+    'src/components/AvatarItem.vue',
+    'src/components/SuggestionChip.vue',
+    'src/data/mockPermissions.js',
+  ],
+  'rights-edge': [
+    'src/components/RightsDialogEdge.vue',
     'src/components/PermissionsPanel.vue',
     'src/components/ShareItem.vue',
     'src/components/AvatarItem.vue',
@@ -270,7 +306,7 @@ const currentSource = computed(() => SOURCE_FILES[view.value])
 /* Dialog views pin the shell to the viewport height so the stage below has a
    definite height — that is what lets a dialog cap itself at `max-height: 100%`.
    The gallery views keep ordinary page scrolling. */
-const isDialogView = computed(() => ['share', 'rights', 'invite'].includes(view.value))
+const isDialogView = computed(() => ['share', 'rights', 'rights-edge', 'invite'].includes(view.value))
 
 // Share dialog open/close — the dialog traps focus, so it needs a real way out
 // and somewhere to return focus to (a11y #1, #2)
@@ -284,6 +320,14 @@ function openShare() {
 function closeShare() {
   shareOpen.value = false
   nextTick(() => shareTriggerRef.value?.focus())
+}
+
+const rightsEdgeOpen       = ref(true)
+const rightsEdgeTriggerRef = ref(null)
+
+function closeRightsEdge() {
+  rightsEdgeOpen.value = false
+  nextTick(() => rightsEdgeTriggerRef.value?.focus())
 }
 
 const rightsOpen       = ref(true)
