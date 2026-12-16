@@ -953,7 +953,10 @@ function onComboKeydown(e) {
   flex: 1 0 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 10px 20px;
+  /* Horizontal padding is the dialog's gutter, not a smaller one: the rows
+     inside carry no padding of their own, so the list — box, highlight and
+     content alike — lines up with the search field above it. */
+  padding: 20px 20px 20px;
   scrollbar-width: thin;
   scrollbar-color: #939393 #f5f5f5;
 }
@@ -1046,7 +1049,8 @@ function onComboKeydown(e) {
 
 /* ── Section header (shared by results + shared-with) ── */
 .share-dialog__section-header {
-  padding: 0 10px;
+  /* Already on the gutter — the results container provides it */
+  padding: 0;
   min-height: 18px;
   display: flex;
   align-items: center;
@@ -1254,7 +1258,7 @@ function onComboKeydown(e) {
   .share-dialog__search       { padding: 0 16px; }
   .suggestions                { padding: 10px 16px 0; }
   .share-dialog__tabs         { margin: 8px 16px 0; }
-  .share-dialog__results      { padding: 16px 8px 16px; }
+  .share-dialog__results      { padding: 16px 16px 16px; }
   .share-dialog__footer       { padding: 12px 16px 16px; }
 
   /* Footer stacks. DOM order is kept — the link reads first, as it does
