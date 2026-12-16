@@ -29,7 +29,7 @@
         </button>
       </div>
       <p :id="descId" class="share-dialog__subtitle">
-        Grant rights for individuals, groups, teams, or roles.
+        Select users and grant rights for recipients.
       </p>
     </div>
 

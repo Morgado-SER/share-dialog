@@ -278,7 +278,7 @@ The switch is a **tab bar**, sitting between the dialog header and the swapping 
 ```
  ┌─────────────────────────────────────┐
  │ Rights for …                      ✕ │
- │ Grant rights for individuals, …     │
+ │ Select users and grant rights for … │
  │ ┌─────────────┬─────────────┐       │
  │ │ Recipients 11│ Permissions 3│ ◀── always both, always visible
  │ └─────────────┴━━━━━━━━━━━━━┘       │
