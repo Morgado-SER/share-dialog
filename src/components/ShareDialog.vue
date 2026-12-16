@@ -29,7 +29,7 @@
         </button>
       </div>
       <p :id="descId" class="share-dialog__subtitle">
-        Change this to internal and external recipients.
+        Share this with internal and external recipients.
       </p>
     </div>
 
