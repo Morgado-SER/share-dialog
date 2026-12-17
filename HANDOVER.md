@@ -280,7 +280,7 @@ The switch is a **tab bar**, sitting between the dialog header and the swapping 
  │ Rights for …                      ✕ │
  │ Select users and grant rights for … │
  │ ┌─────────────┬─────────────┐       │
- │ │ Recipients 11│ Permissions 3│ ◀── always both, always visible
+ │ │ Recipients  │ Permissions │ ◀── always both, always visible
  │ └─────────────┴━━━━━━━━━━━━━┘       │
  │ Permissions for 3 recipients        │
  │ [Joanna Lee ×][João Morgado ×][+1 …]│
@@ -299,9 +299,10 @@ once, permanently, is the whole point.
 
 - Both tabs keep you **inside** advanced mode — the checkboxes and the selection survive
   the trip. Only the footer link leaves advanced mode, and it clears the selection.
-- The counts answer "how much is this view about?": the list holds *n* people, the table
-  governs the *m* of them that are ticked. The labels show only the number; the
-  `aria-label` spells out which number it is.
+- The tabs carry **no counts**. Both numbers are already stated in full one line below
+  the bar — the recipient list's section header counts the rows, the panel heading
+  counts the selection — so a pill on the tab only answered a question the view it
+  names answers anyway. The same applies to the rails variant.
 - Entering advanced mode always sets the view to `permissions`, whatever the width. So
   narrowing a wide dialog mid-edit leaves you looking at the table you were working in,
   rather than throwing you back to the list.
@@ -324,7 +325,7 @@ Same two views, a different switch. Instead of a tab bar above the content, the 
  │ ☑ João Morgado       │e │         │e │ Name  Allow Deny Del.│
  │ ☐ Julia Santos       │r │         │c │ …                    │
  │                      │m │         │i │                      │
- │                      │ 2│         │ 3│                      │
+ │                      │  │         │  │                      │
  └──────────────────────┴──┘         └──┴──────────────────────┘
 ```
 

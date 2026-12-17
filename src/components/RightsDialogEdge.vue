@@ -45,12 +45,11 @@
         ref="recipientsRailRef"
         type="button"
         class="view-rail view-rail--left"
-        :aria-label="`Recipients, ${recipients.length} added. Show the recipient list.`"
+        aria-label="Recipients. Show the recipient list."
         @click="openRecipientsView"
       >
         <IconChevronDown class="view-rail__icon view-rail__icon--left" />
         <span class="view-rail__label">Recipients</span>
-        <span class="view-rail__count">{{ recipients.length }}</span>
       </button>
 
       <!-- Left: search + results -->
@@ -220,12 +219,11 @@
         ref="permissionsRailRef"
         type="button"
         class="view-rail view-rail--right"
-        :aria-label="`Permissions, for ${selectedIds.length} selected ${selectedIds.length === 1 ? 'recipient' : 'recipients'}. Show the permissions table.`"
+        aria-label="Permissions. Show the permissions table."
         @click="openPermissionsView"
       >
         <IconChevronDown class="view-rail__icon view-rail__icon--right" />
         <span class="view-rail__label">Permissions</span>
-        <span class="view-rail__count">{{ selectedIds.length }}</span>
       </button>
 
     </div>
@@ -961,7 +959,7 @@ function onComboKeydown(e) {
   justify-content: center;
   gap: 10px;
   padding: 16px 0;
-  /* The same tint as the selection chips and the count pills. The whole point
+  /* The same tint as the selection chips. The whole point
      of this variant is that the other view announces itself, so the rail has
      to read as a surface you can go to, not as a label in the margin. */
   background: var(--color-brand-50);
@@ -984,7 +982,7 @@ function onComboKeydown(e) {
   outline-offset: -3px;
 }
 
-/* Only the label turns; the chevron and the count stay upright and legible.
+/* Only the label turns; the chevron stays upright and legible.
    Latin vertical text reads bottom-to-top on a left edge and top-to-bottom
    on a right one, which is also the direction each rail sends you. */
 .view-rail__label {
@@ -1011,24 +1009,6 @@ function onComboKeydown(e) {
 .view-rail__icon--left  { transform: rotate(90deg); }
 .view-rail__icon--right { transform: rotate(-90deg); }
 
-.view-rail__count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
-  background: var(--color-neutral-0);
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-  color: var(--color-brand-600);
-}
-
-.view-rail:hover .view-rail__count {
-  background: var(--color-neutral-0);
-}
 
 /* ── Section header (shared by results + shared-with) ── */
 .share-dialog__section-header {

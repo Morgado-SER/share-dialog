@@ -56,13 +56,11 @@
         :class="{ 'share-dialog__tab--active': narrowView === tab.key }"
         :aria-selected="narrowView === tab.key"
         :aria-controls="`${uid}-view-${tab.key}`"
-        :aria-label="tab.aria"
         :tabindex="narrowView === tab.key ? 0 : -1"
         @click="selectView(tab.key)"
         @keydown="onTabKeydown"
       >
         {{ tab.label }}
-        <span class="share-dialog__tab-count">{{ tab.count }}</span>
       </button>
     </div>
 
@@ -413,27 +411,14 @@ const tabRefs    = ref([])
 /** The view switch exists only where the two halves can't both be on screen */
 const tabsVisible = computed(() => narrow.value && advancedMode.value)
 
-/* Both counts answer "how much is this view about?" — the list holds n
-   people, the table governs the m of them that are ticked. The labels say
-   only the number; the aria-label spells out which number it is. */
-const tabs = computed(() => {
-  const added = recipients.value.length
-  const sel   = selectedIds.value.length
-  return [
-    {
-      key: 'recipients',
-      label: 'Recipients',
-      count: added,
-      aria: `Recipients, ${added} added`,
-    },
-    {
-      key: 'permissions',
-      label: 'Permissions',
-      count: sel,
-      aria: `Permissions, for ${sel} selected ${sel === 1 ? 'recipient' : 'recipients'}`,
-    },
-  ]
-})
+/* Two fixed places, named and nothing more. A count on a tab answers a
+   question the view it names is about to answer anyway, and here both
+   numbers are already said in full a line below: the recipient list's
+   section header counts the rows, the panel heading counts the selection. */
+const tabs = [
+  { key: 'recipients',  label: 'Recipients'  },
+  { key: 'permissions', label: 'Permissions' },
+]
 
 /** True when the panel has taken over the dialog rather than sitting beside it */
 const swapped  = computed(() => narrow.value && advancedMode.value && narrowView.value === 'permissions')
@@ -452,14 +437,14 @@ const showList  = computed(() => !advancedMode.value || !narrow.value || narrowV
 function selectView(key, { focusTab = false } = {}) {
   narrowView.value = key
   if (!focusTab) return
-  nextTick(() => tabRefs.value[tabs.value.findIndex(t => t.key === key)]?.focus())
+  nextTick(() => tabRefs.value[tabs.findIndex(t => t.key === key)]?.focus())
 }
 
 /* Roving tabindex: only the selected tab is a tab stop, and the arrow keys
    move between them (WAI-ARIA tabs pattern, automatic activation). */
 function onTabKeydown(e) {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-  const list = tabs.value
+  const list = tabs
 
   if (step !== undefined) {
     e.preventDefault()
@@ -995,7 +980,6 @@ function onComboKeydown(e) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   /* 44px of target for a 37px-looking control (SC 2.5.8) */
   min-height: 44px;
   padding: 0 8px;
@@ -1026,26 +1010,6 @@ function onComboKeydown(e) {
   border-radius: var(--radius-sm);
 }
 
-/* The count rides along in a pill so the label stays readable as it changes */
-.share-dialog__tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
-  background: var(--color-neutral-100);
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-  color: var(--color-neutral-700);
-}
-
-.share-dialog__tab--active .share-dialog__tab-count {
-  background: var(--color-brand-50);
-  color: var(--color-brand-600);
-}
 
 /* ── Section header (shared by results + shared-with) ── */
 .share-dialog__section-header {
