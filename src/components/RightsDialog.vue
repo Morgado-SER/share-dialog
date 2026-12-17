@@ -81,7 +81,7 @@
         <!-- Search field — results appear in a dropdown anchored to the input -->
         <div class="share-dialog__search">
           <label :for="inputId" class="share-dialog__label">
-            Search people, groups, units, or roles
+            Search recipients
           </label>
 
           <div ref="searchWrapRef" class="search-anchor">
