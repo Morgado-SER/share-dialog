@@ -243,7 +243,7 @@
         @focus="onAdvHover"
         @blur="advTip.hideNow()"
       >
-        {{ advancedMode ? 'Hide advanced options' : 'Show advanced options' }}
+        {{ advancedMode ? 'Hide detailed view' : 'Show detailed view' }}
       </button>
 
       <div class="share-dialog__footer-actions">
@@ -264,7 +264,7 @@
       </div>
     </div>
 
-    <!-- Tooltip for the disabled "Advanced options" link -->
+    <!-- Tooltip for the disabled "Detailed view" link -->
     <Teleport to="body">
       <div
         v-if="advTip.visible.value"
@@ -273,7 +273,7 @@
         @mouseenter="advTip.cancelHide()"
         @mouseleave="advTip.hide()"
       >
-        Please add recipients to get access to advanced options
+        Please add recipients to get access to the detailed view
       </div>
     </Teleport>
 
@@ -562,7 +562,7 @@ function handleAdvancedOptions() {
     narrowView.value = 'permissions'
     if (narrow.value) {
       statusMessage.value =
-        `Advanced options. Showing Permissions for ${recipients.value[0].name}. A Recipients control is on the left edge.`
+        `Detailed view. Showing Permissions for ${recipients.value[0].name}. A Recipients control is on the left edge.`
       // Put the caret on the rail that has just appeared, so the way back is
       // the next thing reached rather than something to go hunting for behind
       // the table.

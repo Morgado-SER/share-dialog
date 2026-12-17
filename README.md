@@ -36,15 +36,15 @@ The lightweight variant for quickly inviting people.
 The full variant for fine-grained access control.
 
 - Each recipient has a **permission dropdown**: *Read/display*, *Write/modify*, *Full access*, or *Custom* — each preset fills the permissions table accordingly.
-- **Show advanced options** expands the dialog to reveal a per-permission **table** (Allow / Deny / Delegate) with sortable columns and truncation tooltips.
+- **Show detailed view** expands the dialog to reveal a per-permission **table** (Allow / Deny / Delegate) with sortable columns and truncation tooltips.
 - **Multi-select checkboxes** let you pick several recipients at once; the table then shows their **combined** permissions — each cell is checked (all selected have it), **grey** (only some have it), or empty (none) — and edits apply to everyone selected.
-- Deselect everyone to see the table's empty state; the link toggles back to **Hide advanced options** to collapse.
+- Deselect everyone to see the table's empty state; the link toggles back to **Hide detailed view** to collapse.
 
 ## Responsive
 
 Both dialogs reflow rather than spilling off a narrow window.
 
-- **Wide (≥1112px)** — advanced options opens the permissions panel *beside* the recipient list, as designed.
+- **Wide (≥1112px)** — the detailed view opens the permissions panel *beside* the recipient list, as designed.
 - **Narrower** — the panel **replaces** the list instead, and the two become **tabs**: `Recipients 11 | Permissions 3`, both named on screen at all times so neither view can be missed. Arrow keys move between them. You never scroll past the recipients to reach the table, and there is never more than one scroll area on screen.
 - **≤540px** — the dialog becomes a full-bleed sheet: tighter padding, stacked footer, full-width buttons, and a narrower permissions table.
 

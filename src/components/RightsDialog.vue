@@ -246,7 +246,7 @@
         @focus="onAdvHover"
         @blur="advTip.hideNow()"
       >
-        {{ advancedMode ? 'Hide advanced options' : 'Show advanced options' }}
+        {{ advancedMode ? 'Hide detailed view' : 'Show detailed view' }}
       </button>
 
       <div class="share-dialog__footer-actions">
@@ -267,7 +267,7 @@
       </div>
     </div>
 
-    <!-- Tooltip for the disabled "Advanced options" link -->
+    <!-- Tooltip for the disabled "Detailed view" link -->
     <Teleport to="body">
       <div
         v-if="advTip.visible.value"
@@ -276,7 +276,7 @@
         @mouseenter="advTip.cancelHide()"
         @mouseleave="advTip.hide()"
       >
-        Please add recipients to get access to advanced options
+        Please add recipients to get access to the detailed view
       </div>
     </Teleport>
 
@@ -591,7 +591,7 @@ function handleAdvancedOptions() {
     narrowView.value = 'permissions'
     if (narrow.value) {
       statusMessage.value =
-        `Advanced options. Recipients and Permissions are now two views; showing Permissions for ${recipients.value[0].name}.`
+        `Detailed view. Recipients and Permissions are now two views; showing Permissions for ${recipients.value[0].name}.`
       // The tab bar has only just appeared — put the caret on it, so the
       // switch is the next thing reached rather than something to go hunting
       // for behind the table.

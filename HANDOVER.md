@@ -43,11 +43,11 @@ or splits into two tabbed views when there isn't room for that, see
 
 - Each recipient has a **permission dropdown**: `Read/display`, `Write/modify`, `Full access`, `Custom`.
   Picking a preset fills that recipient's permission table from a template (`Custom` opens the table to edit freely).
-- **Show advanced options** (footer link) expands the dialog to reveal the **permissions table**
+- **Show detailed view** (footer link) expands the dialog to reveal the **permissions table**
   (columns: Name / Allow / Deny / Delegate), with sortable columns and truncation tooltips.
-  The link toggles to **Hide advanced options** to collapse.
+  The link toggles to **Hide detailed view** to collapse.
 - The link is **disabled until at least one recipient exists**; hovering it while disabled shows a tooltip
-  ("Please add recipients to get access to advanced options").
+  ("Please add recipients to get access to the detailed view").
 - Recipients get **checkboxes** in advanced mode. Selecting **multiple** recipients shows their
   **combined** permissions and edits apply to all of them at once. Each cell is three-state so the
   combination is visible — blue (all have it), grey (some have it), empty (none) — see
@@ -286,7 +286,7 @@ The switch is a **tab bar**, sitting between the dialog header and the swapping 
  │ [Joanna Lee ×][João Morgado ×][+1 …]│
  │ Name      Allow   Deny   Delegate   │
  │ …                                   │
- │ Hide advanced options  Cancel Share │
+ │ Hide detailed view     Cancel Share │
  └─────────────────────────────────────┘
 ```
 
@@ -420,7 +420,7 @@ File: `WebCube NEW Dialogs & Controls` (`MVZoWd5ixOh3dF5QUUEOgU`). Key frames:
 | Frame | Node ID |
 | --- | --- |
 | Rights dialog — advanced mode + permissions table | `29577-2999` |
-| Footer with "Advanced options" link | `29585-3651` |
+| Footer with "Detailed view" link    | `29585-3651` |
 | Link-button states (default / hover / disabled) | `29585-3633` |
 | Permissions table — empty state | `29585-3750` |
 | Recipient row — delete on hover | `29620-4850` |
