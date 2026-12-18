@@ -13,7 +13,8 @@ The prototype has four tabs:
 
 | Tab | What it shows |
 | --- | --- |
-| **Share** | The simple dialog — invite people to an item. |
+| **Share (internal)** | The simple dialog, for sharing with people inside the organisation only. |
+| **Share (internal & external)** | The same dialog, for sharing with outside recipients as well. |
 | **Rights** | The advanced dialog — invite people *and* manage granular permissions. |
 | **Components** | The building blocks (avatars, share items, chips, link-button states). |
 | **Accessibility** | The WCAG 2.2 audit as an interactive checklist. |

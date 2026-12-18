@@ -29,7 +29,9 @@
         </button>
       </div>
       <p :id="descId" class="share-dialog__subtitle">
-        Share this with internal and external recipients.
+        {{ audience === 'internal'
+          ? 'Share this with internal recipients.'
+          : 'Share this with internal and external recipients.' }}
       </p>
     </div>
 
@@ -201,6 +203,13 @@ const props = defineProps({
   itemName: {
     type: String,
     default: '[name of task, doc, e-file]',
+  },
+  /** Who the item can be shared with: 'internal' (people inside the
+   *  organisation only) or 'internal-external' (outside recipients too) */
+  audience: {
+    type: String,
+    default: 'internal-external',
+    validator: v => ['internal', 'internal-external'].includes(v),
   },
 })
 

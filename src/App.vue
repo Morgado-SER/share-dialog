@@ -10,9 +10,14 @@
     <nav class="prototype-nav">
       <button
         class="prototype-nav__tab"
-        :class="{ 'prototype-nav__tab--active': view === 'share' }"
-        @click="view = 'share'"
-      >Share</button>
+        :class="{ 'prototype-nav__tab--active': view === 'share-internal' }"
+        @click="view = 'share-internal'"
+      >Share (internal)</button>
+      <button
+        class="prototype-nav__tab"
+        :class="{ 'prototype-nav__tab--active': view === 'share-external' }"
+        @click="view = 'share-external'"
+      >Share (internal &amp; external)</button>
       <button
         class="prototype-nav__tab"
         :class="{ 'prototype-nav__tab--active': view === 'rights' }"
@@ -30,10 +35,12 @@
       >Accessibility</button>
     </nav>
 
-    <!-- Share dialog (simple) -->
-    <main v-if="view === 'share'" class="prototype-stage">
+    <!-- Share dialog, in its two audiences. `:key` gives each tab its own
+         dialog, so a search or a list built in one never leaks into the other. -->
+    <main v-if="isShareView" :key="view" class="prototype-stage">
       <ShareDialog
-        v-if="shareOpen"
+        v-if="shareOpen[shareAudience]"
+        :audience="shareAudience === 'internal' ? 'internal' : 'internal-external'"
         item-name="Project Alpha — Q3 Report"
         @close="closeShare"
         @cancel="closeShare"
@@ -218,7 +225,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick } from 'vue'
 import ShareDialog  from './components/ShareDialog.vue'
 import RightsDialog from './components/RightsDialog.vue'
 import AvatarItem   from './components/AvatarItem.vue'
@@ -235,14 +242,17 @@ const view = ref('rights')
 // Direct links to the source files behind each screen, for developers
 const REPO_BLOB = 'https://github.com/Morgado-SER/share-dialog/blob/main'
 
+const SHARE_SOURCES = [
+  'src/components/ShareDialog.vue',
+  'src/components/ShareItem.vue',
+  'src/components/AvatarItem.vue',
+  'src/components/SuggestionChip.vue',
+  'src/data/mockSearchData.js',
+]
+
 const SOURCE_FILES = {
-  share: [
-    'src/components/ShareDialog.vue',
-    'src/components/ShareItem.vue',
-    'src/components/AvatarItem.vue',
-    'src/components/SuggestionChip.vue',
-    'src/data/mockSearchData.js',
-  ],
+  'share-internal': SHARE_SOURCES,
+  'share-external': SHARE_SOURCES,
   rights: [
     'src/components/RightsDialog.vue',
     'src/components/PermissionsPanel.vue',
@@ -270,30 +280,27 @@ const currentSource = computed(() => SOURCE_FILES[view.value])
 /* Dialog views pin the shell to the viewport height so the stage below has a
    definite height — that is what lets a dialog cap itself at `max-height: 100%`.
    The gallery views keep ordinary page scrolling. */
-const isDialogView = computed(() => ['share', 'rights'].includes(view.value))
+const isShareView   = computed(() => view.value.startsWith('share-'))
+const shareAudience = computed(() => view.value.replace('share-', ''))
+const isDialogView  = computed(() => isShareView.value || view.value === 'rights')
 
 // Share dialog open/close — the dialog traps focus, so it needs a real way out
 // and somewhere to return focus to (a11y #1, #2)
-const shareOpen       = ref(true)
+const shareOpen       = reactive({ internal: true, external: true })
 const shareTriggerRef = ref(null)
 
 function openShare() {
-  shareOpen.value = true
+  shareOpen[shareAudience.value] = true
 }
 
 function closeShare() {
-  shareOpen.value = false
+  shareOpen[shareAudience.value] = false
   nextTick(() => shareTriggerRef.value?.focus())
 }
 
 const rightsOpen       = ref(true)
 const rightsTriggerRef = ref(null)
 
-
-function closeRightsDs() {
-  rightsDsOpen.value = false
-  nextTick(() => rightsDsTriggerRef.value?.focus())
-}
 
 function closeRights() {
   rightsOpen.value = false

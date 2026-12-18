@@ -17,7 +17,7 @@ be rebuilt / wired up in the real WebCube application.
 Both share the same search-and-invite core; they differ in what you can do after adding people.
 
 ### Share (`ShareDialog.vue`) — simple
-Invite people to an item. Width **488px** (fluid below that — see [Responsive behaviour](#6-responsive-behaviour)).
+Invite people to an item. It comes in two versions, each its own tab in the prototype: **Share (internal)** and **Share (internal & external)**, chosen with the `audience` prop. For now they differ only in the subtitle ("Share this with internal recipients." / "…with internal and external recipients."); each tab keeps its own dialog state. Width **488px** (fluid below that — see [Responsive behaviour](#6-responsive-behaviour)).
 
 - Type in the search field → results list with an **Add** button per row.
 - Already-added people still appear in results, labelled **"Already added"** (no Add).
@@ -62,6 +62,7 @@ or splits into two tabbed views when there isn't room for that, see
 ```
 Props:
   itemName: String   // name shown in the title
+  audience: String   // (ShareDialog only) 'internal' | 'internal-external' (default)
 
 Events:
   close               // ✕ button
