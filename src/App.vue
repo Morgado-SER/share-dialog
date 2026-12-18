@@ -179,21 +179,21 @@
         </div>
       </section>
 
-      <!-- Link button — Detailed view states -->
+      <!-- Link button — Permissions view states -->
       <section class="gallery-section">
-        <h3 class="gallery-section__title">Link button — Detailed view</h3>
+        <h3 class="gallery-section__title">Link button — Permissions view</h3>
         <div class="gallery-col">
           <div class="gallery-item gallery-item--row">
             <span class="gallery-label gallery-label--inline">Default</span>
-            <button type="button" class="link-btn">Show detailed view</button>
+            <button type="button" class="link-btn">Show permissions view</button>
           </div>
           <div class="gallery-item gallery-item--row">
             <span class="gallery-label gallery-label--inline">Hover</span>
-            <button type="button" class="link-btn link-btn--hover">Show detailed view</button>
+            <button type="button" class="link-btn link-btn--hover">Show permissions view</button>
           </div>
           <div class="gallery-item gallery-item--row">
             <span class="gallery-label gallery-label--inline">Disabled</span>
-            <button type="button" class="link-btn link-btn--disabled">Show detailed view</button>
+            <button type="button" class="link-btn link-btn--disabled">Show permissions view</button>
           </div>
         </div>
       </section>
@@ -476,7 +476,7 @@ function handleAdd(result)  { console.log('Added:', result.name) }
   flex-shrink: 0;
 }
 
-/* ── Link button demo (Detailed view states) ── */
+/* ── Link button demo (Permissions view states) ── */
 .link-btn {
   background: transparent;
   padding: 0 2px;
