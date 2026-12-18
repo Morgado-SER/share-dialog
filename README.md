@@ -15,7 +15,7 @@ The prototype has five tabs:
 | --- | --- |
 | **Share** | The simple dialog — invite people to an item. |
 | **Rights** | The advanced dialog — invite people *and* manage granular permissions. |
-| **Invite** | Exploratory — inviting **external** people by email. Not part of the handoff. |
+| **Rights (DS tabs)** | The same dialog with the design system's own Tabs component as the view switch. A variant, for comparison. |
 | **Components** | The building blocks (avatars, share items, suggestion chips, link-button states). |
 | **Accessibility** | The WCAG 2.2 audit as an interactive checklist. |
 
@@ -65,23 +65,27 @@ thing a host app has to provide.
 - Self-hosted **Figtree** variable font
 - No runtime dependencies beyond Vue
 
-### Invite (exploratory)
+### Rights (DS tabs)
 
-Revived from the archive in December 2026 to continue exploring the flow. **Not part of the
-developer handoff** — see [`HANDOVER.md`](HANDOVER.md), which covers Share and Rights only.
+A variant of the Rights dialog that swaps the view switch drawn for this prototype for the
+**design system's own Tabs component** — DS 12.4 `Tabs`, WebCube variant, size `md`. Nothing
+about the dialog changes; only where the control comes from. The point is that developers
+build this bar out of a component they already have rather than from the prototype's CSS.
 
-- Search results appear in a **dropdown**, with click-to-add rows.
-- An inline **permissions control** (*Read* / *Write* / *Full access*) sits inside the search
-  input, shown only while searching for an internal user.
-- An **Invite** button beside the field enables once the typed address reaches its TLD
-  (e.g. `johndoe@doxis.c`), for inviting someone who isn't in the directory.
-- Once the search stops matching, the dropdown and permissions control disappear, leaving
-  the user typing just an email address.
+The DS ships two `Background` types and they are genuinely different controls, so the stage
+has a switch for both:
 
-Its dialog shell carries the same accessibility behaviour as Share and Rights — focus trap,
-Escape, focus return, status announcements. The two Invite-specific controls above are still
-the original September implementation and are **not** yet keyboard-operable; they were left
-as-is deliberately, so the flow can be redesigned before that work is invested.
+| | Background **off** | Background **on** |
+| --- | --- | --- |
+| Shape | bare labels, 20px apart | labels in a white card, 8px radius, soft shadow |
+| Tab padding | `11px 0` | `10px 16px 11px` |
+| Selected | Medium 500 in `#052474` | the same, plus a `#e6e9f1` fill |
+| Hover | text turns `#052474` | `#f2f4f8` fill, text turns Medium `#052474` |
+| Focus | 2px frame, 8px radius, bleeding 7px either side | 2px frame, 10px radius, 2px outside the tab |
+
+Both are 40px tall with 16px labels, and **neither has an underline** — the selected tab is
+carried by weight and colour alone. The component is `DsTabs.vue`; the Components tab has
+both types as live controls.
 
 ## Project structure
 
@@ -91,7 +95,8 @@ src/
 ├── components/
 │   ├── ShareDialog.vue          # Share dialog (simple)
 │   ├── RightsDialog.vue         # Rights dialog (advanced)
-│   ├── InviteDialog.vue         # Invite dialog (exploratory)
+│   ├── RightsDialogDS.vue       # Rights with the DS Tabs component (variant)
+│   ├── DsTabs.vue               # Design system Tabs (WebCube, md, both types)
 │   ├── PermissionsPanel.vue     # Advanced permissions table
 │   ├── ShareItem.vue            # Recipient / search-result row
 │   ├── AvatarItem.vue           # Avatar (person, group, unit, role)
@@ -106,6 +111,9 @@ src/
 │   ├── mockPermissions.js       # Permission rows + presets
 │   └── accessibilityFindings.js # Audit findings behind the Accessibility tab
 └── styles/                      # Design tokens, reset, fonts, tooltip
+
+archive/                         # Parked work — not imported, built or deployed
+└── InviteDialog.vue             # External-invite flow (see archive/README.md)
 ```
 
 > Search and permission data are **mock/placeholder** only — this is a design prototype, not a production integration.

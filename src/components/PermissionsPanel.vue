@@ -1,5 +1,10 @@
 <template>
-  <div ref="panelRef" class="permissions-panel">
+  <!-- `v-bind="$attrs"` by hand: the Teleport below makes this a fragment, so
+       Vue switches attribute fallthrough off. Without this the `id`, `role`
+       and `aria-labelledby` the Rights dialogs pass for the tabs pattern are
+       dropped, leaving the Permissions tab's `aria-controls` pointing at
+       nothing and the panel not exposed as a tabpanel. -->
+  <div ref="panelRef" v-bind="$attrs" class="permissions-panel">
     <div class="permissions-panel__header">
       <h3 :id="titleId" ref="titleRef" class="permissions-panel__title" tabindex="-1">
         <template v-if="count === 1">Permissions for <strong>"{{ selectedRecipients[0].name }}"</strong></template>
@@ -140,6 +145,11 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+
+/* Placed on the panel element, not wherever Vue would guess — see the
+   template comment. */
+defineOptions({ inheritAttrs: false })
+
 import { useTooltip } from '../composables/useTooltip.js'
 import IconSort from './icons/IconSort.vue'
 import IconUser from './icons/IconUser.vue'

@@ -10,9 +10,10 @@ be rebuilt / wired up in the real WebCube application.
 
 > ⚠️ All search results and permissions are **mock data**. See [Integration checklist](#4-integration-checklist) for what needs a real backend.
 
-> ⚠️ **The prototype's Invite tab is out of scope.** It is an exploratory third variant
-> (inviting external people by email), revived in December 2026 so design can keep working
-> on it. Build **Share** and **Rights** only — this document covers those two.
+> ⚠️ **The prototype's "Rights (DS tabs)" tab is a variant, not a third dialog.** It is the
+> same Rights dialog with the design system's Tabs component in place of the view switch
+> drawn here — see [Rights, DS-tabs variant](#rights-ds-tabs-variant-rightsdialogdsvue).
+> Build **Share** and **Rights**; the variant only decides what the view switch is made of.
 
 ---
 
@@ -54,11 +55,27 @@ or splits into two tabbed views when there isn't room for that, see
 | --- | --- |
 | `ShareDialog.vue` | Simple Share dialog |
 | `RightsDialog.vue` | Advanced Rights dialog |
+| `RightsDialogDS.vue` | Variant of the above, using the DS Tabs component for the view switch |
+| `DsTabs.vue` | Design system `Tabs` (WebCube, md) — both `Background` types |
 | `PermissionsPanel.vue` | The permissions table (used by Rights) |
 | `ShareItem.vue` | One recipient / search-result row (shared by both dialogs) |
 | `AvatarItem.vue` | Avatar for person / group / unit / role |
 | `RadioButton.vue` | Radio control (currently unused in the dialogs; kept for the component set) |
 | `icons/*` | Inline SVG icon components |
+
+
+### Rights, DS-tabs variant (`RightsDialogDS.vue`)
+The same dialog, with the narrow-layout view switch supplied by the **design system's Tabs
+component** (`DsTabs.vue`, ported from DS 12.4 `Tabs`, WebCube variant, size `md`) instead of
+the bar drawn for this prototype. Nothing else differs — same state model, same breakpoints,
+same panel, same accessibility behaviour.
+
+It exists so the choice can be made on what the bar is *made of* rather than on what it looks
+like in a screenshot, and so developers can see the dialog built out of a component they
+already ship. A `tabBackground` prop picks between the DS's two `Background` types; the
+prototype stage has a switch for it. See
+[the DS-tabs variant](#the-ds-tabs-variant-rightsdialogdsvue) for the measurements and the
+trade-offs.
 
 ### `ShareDialog` / `RightsDialog`
 ```
@@ -114,6 +131,14 @@ Events:
   deselect(recipientId)     // a selection chip's × was clicked
   show-recipients()         // the strip's "+N more" was clicked
 ```
+It also sets `inheritAttrs: false` and binds `$attrs` onto the panel element by hand. That
+is not stylistic: the template has a `Teleport` beside the panel for its tooltips, which
+makes the component a fragment, and Vue turns attribute fallthrough off for fragments. The
+Rights dialogs pass `id`, `role="tabpanel"` and `aria-labelledby` for the tabs pattern, and
+without the explicit bind those three were being dropped — leaving the Permissions tab's
+`aria-controls` pointing at an element that did not exist. **Keep the bind if you move the
+`Teleport` or add a second root node.**
+
 The panel is **presentational** — it does not mutate data. It renders each cell in one of three
 states (blue = `'all'`, grey = `'some'`, empty = `'none'`), emits `toggle`, and the parent
 (`RightsDialog`) applies the change to every selected recipient.
@@ -141,6 +166,31 @@ A `ResizeObserver` on the panel re-runs it when the dialog's width changes.
 ---
 
 ## 3. Data & behaviour details
+
+
+### `DsTabs`
+```
+Props:
+  tabs:        Array  // [{ key, label }] — order is the tab order
+  modelValue:  String // key of the selected tab (use v-model)
+  background:  Bool   // DS `Background` type: false = bare, true = card
+  ariaLabel:   String // names the set, e.g. "Rights views"
+  idPrefix:    String // tab ids become `${idPrefix}-tab-${key}`, and
+                      //   aria-controls points at `${idPrefix}-view-${key}`
+
+Events:
+  update:modelValue(key)
+
+Exposed:
+  focusTab(key)       // select a tab and move focus onto it, for callers that
+                      //   aren't a tab themselves (see "+N more")
+```
+A port of DS 12.4 `Tabs`, WebCube variant, size `md`. The DS specifies the look; the
+keyboard behaviour is the WAI-ARIA tabs pattern, which the DS does not cover. The panels
+it controls must carry the matching ids — that is what `idPrefix` is for.
+
+The DS's optional count chip on the active tab is deliberately not ported: Rights states
+both counts in full a line below the bar.
 
 ### Mock data
 - `src/data/mockSearchData.js` — the searchable people/groups/units/roles + `searchMockData(query)`.
@@ -195,9 +245,9 @@ What must be replaced/wired when building this for real:
 ## 5. Accessibility
 
 The **Share and Rights** dialogs were audited against **WCAG 2.2 Level AA** and the findings
-fixed — 23 of 23. The Invite tab was not audited: its shell carries the same focus and
-announcement behaviour, but its two bespoke controls (the inline permissions control and the
-email-invite field) are not yet keyboard-operable.
+fixed — 23 of 23. The DS-tabs variant inherits all of it: the only part that differs is the
+view switch, and `DsTabs.vue` implements the same WAI-ARIA tabs pattern (one tab stop,
+arrows to move, `aria-selected` carrying the state) as the bar it replaces.
 Full report: [`Accessibility.md`](Accessibility.md); the interactive checklist is the
 **Accessibility** tab in the prototype.
 
@@ -248,7 +298,7 @@ reflow instead of spilling off the screen. Nothing about the wide layout changed
 
 ### Breakpoints
 
-| Width | Rights | Share / Invite |
+| Width | Rights | Share |
 | --- | --- | --- |
 | ≥ 1112px | Permissions panel **beside** the list (440 + 608) | 488px |
 | < 1112px | Panel **replaces** the list — two tabbed views | 488px |
@@ -303,6 +353,67 @@ State lives in `RightsDialog`: `narrow` (a `matchMedia` listener on the same que
 stylesheet uses — **keep the two in step**), `narrowView`, `tabsVisible`, and the derived
 `swapped` / `showPanel` / `showList`. Visibility is driven from that state rather than
 from a CSS `display: none`, because the two views also need different focus behaviour.
+
+### The DS-tabs variant (`RightsDialogDS.vue`)
+
+Same two views, same switch *concept* — but the bar is the design system's own component
+rather than one drawn here. `DsTabs.vue` is a port of DS 12.4 `Tabs`, **WebCube** variant,
+size `md`, and it carries both of the DS's `Background` types:
+
+```
+ Background = False                  Background = True
+ ┌─────────────────────────────┐     ┌─────────────────────────────┐
+ │ Rights for …              ✕ │     │ Rights for …              ✕ │
+ │ Select users and grant …    │     │ Select users and grant …    │
+ │ Recipients   Permissions    │     │ ┌───────────┬────────────┐  │
+ │                             │     │ │Recipients │Permissions │  │
+ │ Permissions for 3 …         │     │ └───────────┴────────────┘  │
+ └─────────────────────────────┘     │ Permissions for 3 …         │
+   bare labels, 20px apart           └─────────────────────────────┘
+                                       labels in a white card
+```
+
+Measured in the browser against the Figma variants — both match exactly:
+
+| | Background off | Background on |
+| --- | --- | --- |
+| Row | `gap: 20px`, transparent | white, `border-radius: 8px`, three-layer shadow |
+| Tab | 40px tall, `padding: 11px 0` | 40px tall, `padding: 10px 16px 11px` |
+| Label | 16px, `line-height: normal` | same |
+| Default | Regular 400, `#555555` | Regular 400 on white |
+| Hover | Regular 400, `#052474` | Medium 500 `#052474` on `#f2f4f8` |
+| Selected | Medium 500, `#052474` | the same, on `#e6e9f1` |
+| Focus | 2px `#052474` frame, 8px radius, 7px bleed either side | 2px frame, 10px radius, 2px outside the tab |
+
+`#f2f4f8` and `#e6e9f1` are the DS's `WebCube/5` and `WebCube/10` — the brand at 5% and 10%
+over white — added to `tokens.css` as `--color-brand-tint-5` / `--color-brand-tint-10`.
+
+**What the DS does not specify** is keyboard behaviour, so `DsTabs.vue` supplies the WAI-ARIA
+tabs pattern: one tab stop for the whole set, ←/→/Home/End to move, automatic activation,
+`aria-selected` carrying the change. That is the same behaviour the hand-drawn bar has, so
+nothing is lost by switching.
+
+**Things to weigh before picking one:**
+
+- **Neither DS type has an underline.** The selected tab is Regular→Medium and `#555555`→
+  `#052474`. The bar drawn for this prototype adds a 2px underline, which is a third,
+  non-colour signal. Weight alone still survives a greyscale print, so both pass — the DS
+  types just lean harder on colour.
+- **The DS tabs are content-width and left-aligned**, where this prototype's bar is two equal
+  halves of the dialog. Equal halves read more like a switch; left-aligned labels read more
+  like a heading row. With exactly two views that difference is noticeable.
+- **40px vs 44px.** The DS tab is 40px tall. That clears WCAG 2.2 SC 2.5.8 (24px minimum)
+  comfortably; it is only the AAA target of SC 2.5.5 (44px) that it misses, which the bar
+  here happened to meet. Not a blocker, worth knowing.
+- **The card type's shadow is built for a card on a page**, not for a bar inside a white
+  dialog — `0 100px 84px` at 5%. Inside the dialog it reads as a faint lift, and the
+  separation is really coming from the `#e6e9f1` fill on the selected tab.
+- **The focus frame bleeds outside the tab** in both types (7px either side when bare). At
+  the dialog's gutter that puts the frame's left edge 7px nearer the dialog edge than the
+  title above it. The DS draws it that way on purpose; it is simply visible here.
+
+`PermissionsPanel`, the selection strip, `+N more`, the focus trap, the 1112px and 540px
+breakpoints and the whole state model are shared with `RightsDialog.vue` unchanged.
 
 ### Scrolling
 

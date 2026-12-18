@@ -18,12 +18,15 @@
         :class="{ 'prototype-nav__tab--active': view === 'rights' }"
         @click="view = 'rights'"
       >Rights</button>
-      <!-- Exploratory: revived from the archive, not part of the handoff -->
+      <!-- Variant of Rights: the same dialog with the design system's own Tabs
+           component as the narrow-layout view switch, instead of the one drawn
+           for this prototype. Side by side on purpose, so the two can be
+           compared at the same width. -->
       <button
         class="prototype-nav__tab"
-        :class="{ 'prototype-nav__tab--active': view === 'invite' }"
-        @click="view = 'invite'"
-      >Invite</button>
+        :class="{ 'prototype-nav__tab--active': view === 'rights-ds' }"
+        @click="view = 'rights-ds'"
+      >Rights (DS tabs)</button>
       <button
         class="prototype-nav__tab"
         :class="{ 'prototype-nav__tab--active': view === 'components' }"
@@ -76,23 +79,41 @@
       >Open Rights dialog</button>
     </main>
 
-    <!-- Invite dialog (exploratory — external invites by email) -->
-    <main v-else-if="view === 'invite'" class="prototype-stage">
-      <InviteDialog
-        v-if="inviteOpen"
+    <!-- Rights dialog, design-system tabs (advanced) -->
+    <main v-else-if="view === 'rights-ds'" class="prototype-stage prototype-stage--switched">
+      <!-- The DS ships two Background types of the Tabs component and they
+           look nothing alike, so the switch is here rather than baked in:
+           one dialog, either type, no reloading to compare them. -->
+      <div class="stage-switch" role="group" aria-label="Design system Tabs type">
+        <span class="stage-switch__label">DS Tabs background</span>
+        <button
+          v-for="opt in [{ v: false, l: 'Off' }, { v: true, l: 'On' }]"
+          :key="String(opt.v)"
+          type="button"
+          class="stage-switch__btn"
+          :class="{ 'stage-switch__btn--on': dsTabBackground === opt.v }"
+          :aria-pressed="dsTabBackground === opt.v"
+          @click="dsTabBackground = opt.v"
+        >{{ opt.l }}</button>
+        <span class="stage-switch__hint">Narrow the window below 1112px to see them</span>
+      </div>
+
+      <RightsDialogDS
+        v-if="rightsDsOpen"
         item-name="Project Alpha — Q3 Report"
-        @close="closeInvite"
-        @cancel="closeInvite"
-        @done="closeInvite"
+        :tab-background="dsTabBackground"
+        @close="closeRightsDs"
+        @cancel="closeRightsDs"
+        @done="closeRightsDs"
         @add="handleAdd"
       />
       <button
         v-else
-        ref="inviteTriggerRef"
+        ref="rightsDsTriggerRef"
         type="button"
         class="prototype-trigger"
-        @click="inviteOpen = true"
-      >Open Invite dialog</button>
+        @click="rightsDsOpen = true"
+      >Open Rights dialog (DS tabs)</button>
     </main>
 
     <!-- Accessibility report / checklist -->
@@ -179,6 +200,36 @@
         </div>
       </section>
 
+      <!-- Tabs — the design system's component, both Background types -->
+      <section class="gallery-section">
+        <h3 class="gallery-section__title">Tabs — design system (WebCube, md)</h3>
+        <p class="gallery-note">
+          Ported from DS 12.4 <code>Tabs</code>, WebCube variant, size md. Both of the DS's
+          <code>Background</code> types. Live controls — click or use ←/→ to see the states.
+        </p>
+        <div class="gallery-col">
+          <div class="gallery-item gallery-item--row">
+            <span class="gallery-label gallery-label--inline">Background off</span>
+            <DsTabs
+              v-model="galleryTabBare"
+              :tabs="galleryTabs"
+              aria-label="Tabs demo, no background"
+              id-prefix="gallery-bare"
+            />
+          </div>
+          <div class="gallery-item gallery-item--row">
+            <span class="gallery-label gallery-label--inline">Background on</span>
+            <DsTabs
+              v-model="galleryTabCard"
+              :tabs="galleryTabs"
+              background
+              aria-label="Tabs demo, with background"
+              id-prefix="gallery-card"
+            />
+          </div>
+        </div>
+      </section>
+
       <!-- Link button — Permissions view states -->
       <section class="gallery-section">
         <h3 class="gallery-section__title">Link button — Permissions view</h3>
@@ -219,7 +270,8 @@
 import { ref, computed, nextTick } from 'vue'
 import ShareDialog  from './components/ShareDialog.vue'
 import RightsDialog from './components/RightsDialog.vue'
-import InviteDialog from './components/InviteDialog.vue'
+import RightsDialogDS from './components/RightsDialogDS.vue'
+import DsTabs       from './components/DsTabs.vue'
 import AvatarItem   from './components/AvatarItem.vue'
 import ShareItem    from './components/ShareItem.vue'
 import SuggestionChip from './components/SuggestionChip.vue'
@@ -246,14 +298,18 @@ const SOURCE_FILES = {
     'src/components/SuggestionChip.vue',
     'src/data/mockPermissions.js',
   ],
-  invite: [
-    'src/components/InviteDialog.vue',
+  'rights-ds': [
+    'src/components/RightsDialogDS.vue',
+    'src/components/DsTabs.vue',
+    'src/components/PermissionsPanel.vue',
     'src/components/ShareItem.vue',
     'src/components/AvatarItem.vue',
-    'src/data/mockSearchData.js',
+    'src/components/SuggestionChip.vue',
+    'src/data/mockPermissions.js',
   ],
   components: [
     'src/App.vue',
+    'src/components/DsTabs.vue',
     'src/components/AvatarItem.vue',
     'src/components/ShareItem.vue',
     'src/components/SuggestionChip.vue',
@@ -270,7 +326,7 @@ const currentSource = computed(() => SOURCE_FILES[view.value])
 /* Dialog views pin the shell to the viewport height so the stage below has a
    definite height — that is what lets a dialog cap itself at `max-height: 100%`.
    The gallery views keep ordinary page scrolling. */
-const isDialogView = computed(() => ['share', 'rights', 'invite'].includes(view.value))
+const isDialogView = computed(() => ['share', 'rights', 'rights-ds'].includes(view.value))
 
 // Share dialog open/close — the dialog traps focus, so it needs a real way out
 // and somewhere to return focus to (a11y #1, #2)
@@ -289,17 +345,28 @@ function closeShare() {
 const rightsOpen       = ref(true)
 const rightsTriggerRef = ref(null)
 
+const rightsDsOpen       = ref(true)
+const rightsDsTriggerRef = ref(null)
+/** Which of the DS Tabs `Background` types the variant renders */
+const dsTabBackground    = ref(false)
+
+/* Gallery demo state — the two DS Tabs types are live controls, not pictures */
+const galleryTabs    = [
+  { key: 'one',   label: 'Tab one'   },
+  { key: 'two',   label: 'Tab two'   },
+  { key: 'three', label: 'Tab three' },
+]
+const galleryTabBare = ref('one')
+const galleryTabCard = ref('one')
+
+function closeRightsDs() {
+  rightsDsOpen.value = false
+  nextTick(() => rightsDsTriggerRef.value?.focus())
+}
+
 function closeRights() {
   rightsOpen.value = false
   nextTick(() => rightsTriggerRef.value?.focus())
-}
-
-const inviteOpen       = ref(true)
-const inviteTriggerRef = ref(null)
-
-function closeInvite() {
-  inviteOpen.value = false
-  nextTick(() => inviteTriggerRef.value?.focus())
 }
 
 function handleCancel()     { console.log('Cancelled') }
@@ -393,6 +460,64 @@ function handleAdd(result)  { console.log('Added:', result.name) }
   overflow: auto;
 }
 
+/* ── Stage switch (DS Tabs background type) ──
+   A prototype control, not part of the dialog. It sits above the stage so the
+   dialog underneath stays exactly what a developer would build. */
+.prototype-stage--switched {
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.stage-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-neutral-100);
+  border-radius: var(--radius-full);
+}
+
+.stage-switch__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-neutral-700);
+}
+
+.stage-switch__btn {
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-neutral-100);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-neutral-500);
+  cursor: pointer;
+  transition: background var(--transition-default), color var(--transition-default);
+}
+
+.stage-switch__btn:hover { background: var(--color-neutral-50); }
+
+.stage-switch__btn--on {
+  background: var(--color-brand-600);
+  border-color: var(--color-brand-600);
+  color: var(--color-neutral-0);
+}
+
+.stage-switch__btn:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.stage-switch__hint {
+  font-size: var(--text-xs);
+  color: var(--color-neutral-400);
+}
+
 /* ── Dialog trigger (shown while the dialog is closed) ── */
 .prototype-trigger {
   display: inline-flex;
@@ -436,6 +561,20 @@ function handleAdd(result)  { console.log('Added:', result.name) }
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-neutral-400);
+}
+
+.gallery-note {
+  margin: calc(var(--space-2) * -1) 0 0;
+  max-width: 62ch;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-neutral-400);
+}
+
+.gallery-note code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  color: var(--color-neutral-500);
 }
 
 .gallery-row {
