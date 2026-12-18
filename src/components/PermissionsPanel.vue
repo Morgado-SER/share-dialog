@@ -6,35 +6,11 @@
        nothing and the panel not exposed as a tabpanel. -->
   <div ref="panelRef" v-bind="$attrs" class="permissions-panel">
     <div class="permissions-panel__header">
-      <div class="permissions-panel__titlebar">
-        <h3 :id="titleId" ref="titleRef" class="permissions-panel__title" tabindex="-1">
-          <template v-if="count === 1">Permissions for <strong>"{{ selectedRecipients[0].name }}"</strong></template>
-          <template v-else-if="count > 1">Permissions for <strong>{{ count }} recipients</strong></template>
-          <template v-else>Permissions</template>
-        </h3>
-
-        <!-- Test A — one menu that fills a whole column. Test C — presets
-             named exactly as in the compact view's permission dropdown.
-             Both sit on the heading's line, so neither costs table height. -->
-        <ActionMenu
-          v-if="bulk === 'menu' && permissions.length"
-          class="perm-bulk"
-          label="Select all permissions"
-          :items="bulkMenuItems"
-          @select="onBulkMenu"
-        >
-          Select all <IconChevronDown class="perm-bulk__chevron" />
-        </ActionMenu>
-        <ActionMenu
-          v-else-if="bulk === 'preset' && permissions.length"
-          class="perm-bulk"
-          label="Apply a preset"
-          :items="presetMenuItems"
-          @select="onPresetMenu"
-        >
-          {{ activePreset ?? 'Custom' }} <IconChevronDown class="perm-bulk__chevron" />
-        </ActionMenu>
-      </div>
+      <h3 :id="titleId" ref="titleRef" class="permissions-panel__title" tabindex="-1">
+        <template v-if="count === 1">Permissions for <strong>"{{ selectedRecipients[0].name }}"</strong></template>
+        <template v-else-if="count > 1">Permissions for <strong>{{ count }} recipients</strong></template>
+        <template v-else>Permissions</template>
+      </h3>
 
       <!-- Selection strip. Only in the swapped (narrow) layout, where the
            recipient list is off screen and nothing else says who these rights
@@ -89,17 +65,18 @@
       <!-- Header (a11y #23, #24) -->
       <div class="perm-table__row perm-table__row--header" role="row">
         <template v-for="col in columns" :key="col.key">
-          <!-- Test B — the column header opens a menu: fill or clear that
-               column, or sort by it. Name keeps its one-click sort. -->
+          <!-- Select all lives in the column header: Allow, Deny and Delegate
+               open a menu to fill or clear that column, or sort by it. Name
+               keeps its one-click sort. -->
           <div
-            v-if="bulk === 'column' && col.key !== 'name'"
+            v-if="col.key !== 'name'"
             class="perm-table__cell perm-table__cell--action perm-table__colhead"
             role="columnheader"
             :aria-sort="sortCol === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'"
           >
             <ActionMenu
               :id="`${uid}-col-${col.key}`"
-              class="perm-table__sort-btn perm-table__colmenu"
+              class="perm-table__colmenu"
               :label="`${col.label} column`"
               :items="columnMenuItems(col)"
               align="left"
@@ -212,7 +189,6 @@ import IconClose from './icons/IconClose.vue'
 import DsChip from './DsChip.vue'
 import ActionMenu from './ActionMenu.vue'
 import IconChevronDown from './icons/IconChevronDown.vue'
-import { getPermissionTemplate, PERMISSION_LEVELS } from '../data/mockPermissions.js'
 
 const props = defineProps({
   /** The recipients these rights apply to — `{ id, name }` each */
@@ -221,11 +197,9 @@ const props = defineProps({
   /** True when the panel has replaced the recipient list instead of sitting
    *  beside it (the narrow layout). Brings in the selection strip. */
   swapped:            { type: Boolean, default: false },
-  /** Which "select all" study to show: 'menu' (A), 'column' (B), 'preset' (C) */
-  bulk:               { type: String, default: 'menu' },
 })
 
-const emit = defineEmits(['toggle', 'set-column', 'clear-all', 'apply-preset', 'deselect', 'show-recipients'])
+const emit = defineEmits(['toggle', 'set-column', 'deselect', 'show-recipients'])
 
 const count = computed(() => props.selectedRecipients.length)
 
@@ -331,20 +305,9 @@ function columnState(key) {
   return 'some'
 }
 
-/* ── Test A — "Select all" menu ──────────────────────────────────────
-   One item per column, ticked when that column is already full; choosing a
-   ticked one clears it again. "Clear all" empties all three. */
-const bulkMenuItems = computed(() => [
-  ...actionColumns.map(c => ({ key: c.key, label: `${c.label} all`, checked: columnState(c.key) === 'all' })),
-  { key: 'clear', label: 'Clear all', separator: true },
-])
-
-function onBulkMenu(key) {
-  if (key === 'clear') return emit('clear-all')
-  emit('set-column', key, columnState(key) !== 'all')
-}
-
-/* ── Test B — column header menu ─────────────────────────────────── */
+/* ── Column header menu ──────────────────────────────────────────────
+   Select all / Clear all for that column, for every selected recipient, then
+   the two sort orders that used to be a click on the header. */
 function columnMenuItems(col) {
   const state = columnState(col.key)
   const sorted = sortCol.value === col.key
@@ -361,34 +324,6 @@ function onColumnMenu(col, key) {
   if (key === 'clear') return emit('set-column', col, false)
   sortCol.value = col
   sortDir.value = key
-}
-
-/* ── Test C — presets ──────────────────────────────────────────────
-   The same three levels the compact view offers per recipient, so the
-   words already mean something by the time the user gets here. The trigger
-   names the preset the table currently matches, or "Custom". */
-const PRESET_HINTS = {
-  'Read/display': 'View only',
-  'Write/modify': 'View and edit',
-  'Full access':  'Edit, delete and delegate',
-}
-
-const activePreset = computed(() => PERMISSION_LEVELS.find(level => {
-  const tpl = getPermissionTemplate(level)
-  return props.permissions.every(p => {
-    const t = tpl.find(x => x.id === p.id)
-    return t && ['allow', 'deny', 'delegate'].every(k => p[k] === (t[k] ? 'all' : 'none'))
-  })
-}) ?? null)
-
-const presetMenuItems = computed(() => [
-  ...PERMISSION_LEVELS.map(level => ({ key: level, label: level, hint: PRESET_HINTS[level], checked: activePreset.value === level })),
-  { key: 'clear', label: 'Clear all', separator: true },
-])
-
-function onPresetMenu(key) {
-  if (key === 'clear') return emit('clear-all')
-  emit('apply-preset', key)
 }
 
 /** Map the three-way state onto ARIA — 'mixed' is exactly the partial state */
@@ -759,45 +694,11 @@ const sortedPermissions = computed(() => {
   background: #f5f5f5;
 }
 
-/* ── Select-all studies ── */
-.permissions-panel__titlebar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 24px;
-}
-
-/* A and C: a quiet text trigger on the heading's line, brand-coloured like
-   the footer's "Hide permissions view" link so it reads as an action. */
-.permissions-panel :deep(.perm-bulk) {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 28px;
-  margin: -2px 0;
-  padding: 0 4px 0 8px;
-  border-radius: var(--radius-md);
-  background: transparent;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-brand-600);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--transition-default);
-}
-.permissions-panel :deep(.perm-bulk:hover),
-.permissions-panel :deep(.perm-bulk[aria-expanded="true"]) { background: var(--color-brand-tint-5); }
-.permissions-panel :deep(.perm-bulk:focus-visible) {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 0;
-}
-.permissions-panel :deep(.perm-bulk__chevron) { width: 16px; height: 16px; }
-
+/* ── Column header menu ── */
 /* ActionMenu renders a fragment (trigger + teleported menu), so these scoped
    rules reach its trigger through :deep(). */
 
-/* B: the header cell is a plain wrapper; the menu trigger fills it, and
+/* The header cell is a plain wrapper; the menu trigger fills it, and
    carries the header's own look — weight, colour, hover — itself. */
 .perm-table__colhead { padding: 0; }
 .permissions-panel :deep(.perm-table__colmenu) {

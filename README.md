@@ -86,7 +86,7 @@ src/
 │   ├── PermissionsPanel.vue     # Advanced permissions table
 │   ├── ShareItem.vue            # Recipient / search-result row
 │   ├── AvatarItem.vue           # Avatar (person, group, unit, role)
-│   ├── ActionMenu.vue           # Menu button (APG) used by the select-all studies
+│   ├── ActionMenu.vue           # Menu button (APG) behind the column-header menus
 │   ├── DsChip.vue               # Design system Chips (webCube, xs, both strokes)
 │   ├── SuggestionChip.vue       # Suggested-recipient chip (flat gray, not DsChip)
 │   ├── AccessibilityReport.vue  # The Accessibility tab

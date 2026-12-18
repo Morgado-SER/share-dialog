@@ -28,23 +28,6 @@
         :class="{ 'prototype-nav__tab--active': view === 'a11y' }"
         @click="view = 'a11y'"
       >Accessibility</button>
-
-      <!-- Prototype chrome, not part of the dialog: switches between the
-           "select all" studies in the permissions table. Lives in the nav
-           so it never sits on top of the dialog. -->
-      <div v-if="view === 'rights'" class="study-switch" role="radiogroup" aria-label="Select-all study">
-        <span class="study-switch__label">Select-all test</span>
-        <button
-          v-for="s in BULK_STUDIES"
-          :key="s.key"
-          type="button"
-          role="radio"
-          class="study-switch__option"
-          :class="{ 'study-switch__option--active': bulkVariant === s.key }"
-          :aria-checked="bulkVariant === s.key"
-          @click="bulkVariant = s.key"
-        >{{ s.label }}</button>
-      </div>
     </nav>
 
     <!-- Share dialog (simple) -->
@@ -72,7 +55,6 @@
     <main v-else-if="view === 'rights'" class="prototype-stage">
       <RightsDialog
         v-if="rightsOpen"
-        :bulk-variant="bulkVariant"
         item-name="Project Alpha — Q3 Report"
         @close="closeRights"
         @cancel="closeRights"
@@ -249,13 +231,6 @@ import AccessibilityReport from './components/AccessibilityReport.vue'
 
 const view = ref('rights')
 
-/* The "select all" studies for the permissions table — see PermissionsPanel */
-const BULK_STUDIES = [
-  { key: 'menu',   label: 'A · Menu' },
-  { key: 'column', label: 'B · Column header' },
-  { key: 'preset', label: 'C · Presets' },
-]
-const bulkVariant = ref('menu')
 
 // Direct links to the source files behind each screen, for developers
 const REPO_BLOB = 'https://github.com/Morgado-SER/share-dialog/blob/main'
@@ -405,31 +380,6 @@ function handleAdd(result)  { console.log('Added:', result.name) }
 }
 
 /* ── Dialog stage ── */
-.study-switch {
-  align-self: center;
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: #111111;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.study-switch__label { padding: 0 8px 0 10px; color: #9a9a9a; }
-.study-switch__option {
-  height: 26px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: transparent;
-  color: #d6d6d6;
-  cursor: pointer;
-}
-.study-switch__option:hover { background: #2e2e2e; }
-.study-switch__option--active { background: #ffffff; color: #111111; font-weight: 500; }
-.study-switch__option:focus-visible { outline: 2px solid #8fa6ff; outline-offset: 1px; }
-
 .prototype-stage {
   flex: 1;
   min-height: 0;
