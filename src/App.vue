@@ -163,11 +163,11 @@
         </div>
       </section>
 
-      <!-- Suggestion chip — the DS chip in its button form -->
+      <!-- Suggestion chip — deliberately not the DS chip -->
       <section class="gallery-section">
         <h3 class="gallery-section__title">Suggestion chip</h3>
         <p class="gallery-note">
-          The DS chip as an action: the whole chip adds the person.
+          The original flat gray chip, kept on purpose: the whole chip adds the person.
         </p>
         <div class="gallery-col">
           <div class="gallery-item gallery-item--row">

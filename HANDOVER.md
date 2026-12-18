@@ -108,9 +108,10 @@ Slots:
   right           // 16px icon slot after the label
 ```
 A port of `Chips`, webCube variant, size **xs** — 24px tall, 6px radius, WebCube/10 fill,
-12px label in WebCube Primary with 0.24px tracking. Used by `SuggestionChip` (as a
-`button`, the whole chip adds the person) and by the selection strip in `PermissionsPanel`
-(as an `li`, with the remove × in the right slot).
+12px label in WebCube Primary with 0.24px tracking. Used by the selection strip in
+`PermissionsPanel` (as an `li`, with the remove × in the right slot). `SuggestionChip` is
+**not** a `DsChip` — by design decision it keeps the original flat gray chip (`#f0f0f0`,
+no border), in both Share and Rights. `DsChip` still supports `as="button"` if that changes.
 
 Two translation notes, both from Figma drawing strokes *inside* the frame:
 

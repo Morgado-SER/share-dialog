@@ -55,10 +55,10 @@ to the Recipients tab rather than hiding names behind a sideways scroll.
 
 ### Chips
 
-Every chip in the dialogs is the design system's `Chips` component — webCube variant, size
-xs — ported as `DsChip.vue`. That is the suggested recipients under the search field
-(`+ Joanna Lee`, the whole chip adds them) and the selection strip in the permissions view
-(`Joanna Lee ×`, where the × is the control, not the chip).
+The selection strip in the permissions view (`Joanna Lee ×`, where the × is the control,
+not the chip) uses the design system's `Chips` component — webCube variant, size xs —
+ported as `DsChip.vue`. The suggested recipients under the search field (`+ Joanna Lee`)
+deliberately stay on the original flat gray chip.
 
 24px tall, 6px radius, WebCube/10 fill, 12px label in WebCube Primary, and 16px icon slots
 either side that each caller fills with its own glyph. The DS's `Has stroke?` axis is the
@@ -87,7 +87,7 @@ src/
 │   ├── ShareItem.vue            # Recipient / search-result row
 │   ├── AvatarItem.vue           # Avatar (person, group, unit, role)
 │   ├── DsChip.vue               # Design system Chips (webCube, xs, both strokes)
-│   ├── SuggestionChip.vue       # Suggested-recipient chip (DsChip as a button)
+│   ├── SuggestionChip.vue       # Suggested-recipient chip (flat gray, not DsChip)
 │   ├── AccessibilityReport.vue  # The Accessibility tab
 │   ├── RadioButton.vue
 │   └── icons/                   # Inline SVG icon components
