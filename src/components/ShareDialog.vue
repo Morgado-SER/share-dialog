@@ -52,7 +52,7 @@
             type="text"
             class="share-dialog__input"
             :class="{ 'share-dialog__input--active': searchQuery.length > 0 }"
-            placeholder="Search by name or email"
+            :placeholder="audience === 'internal' ? 'Search by name or email' : 'Search by name, or enter a full email'"
             autocomplete="off"
             role="combobox"
             aria-autocomplete="list"
@@ -94,6 +94,7 @@
                 :name="result.name"
                 :sub-text="result.subText"
                 :tag="result.tag"
+                :tag-variant="result.tag === 'External' ? 'external' : null"
                 :avatar-type="result.avatarType"
                 :avatar-src="result.avatarSrc"
                 :added="result.added"
@@ -143,6 +144,7 @@
               :name="recipient.name"
               :sub-text="recipient.subText"
               :tag="recipient.tag"
+              :tag-variant="recipient.tag === 'External' ? 'external' : null"
               :avatar-type="recipient.avatarType"
               :avatar-src="recipient.avatarSrc"
               :permission-control="false"
@@ -301,10 +303,35 @@ const suggestions = computed(() =>
   getSuggestions().filter(s => !recipients.value.some(r => r.id === s.id))
 )
 
+// A full, valid address — anything less ("joanna@", "joanna@doxis") is still
+// just a search and falls through to "No results for …"
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+function externalCandidate(q) {
+  const t = q.trim()
+  return EMAIL_RE.test(t) ? t : null
+}
+function externalRecipient(email) {
+  return {
+    id: `external:${email.toLowerCase()}`,
+    name: email,
+    avatarType: 'User',
+    avatarSrc: '',
+    subText: 'Outside your organisation',
+    tag: 'External',
+  }
+}
+
 // Show all matches; mark the ones already added so they render with the
 // permission control instead of the Add button
 const searchResults = computed(() => {
-  return searchMockData(searchQuery.value).map(r => {
+  const matches = searchMockData(searchQuery.value)
+  // Internal & external: a complete email that matches nobody inside the
+  // organisation is offered as a new external recipient, at the top.
+  const email = props.audience === 'internal-external' ? externalCandidate(searchQuery.value) : null
+  if (email && !matches.some(m => m.subText.toLowerCase() === email.toLowerCase())) {
+    matches.unshift(externalRecipient(email))
+  }
+  return matches.map(r => {
     const existing = recipients.value.find(x => x.id === r.id)
     return {
       ...r,

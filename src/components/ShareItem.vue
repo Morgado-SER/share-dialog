@@ -35,7 +35,7 @@
       <div class="share-item__info">
         <p class="share-item__name">{{ name }}</p>
         <div class="share-item__meta">
-          <span v-if="tag" class="share-item__badge">{{ tag }}</span>
+          <span v-if="tag" class="share-item__badge" :class="{ 'share-item__badge--external': tagVariant === 'external' }">{{ tag }}</span>
           <span
             ref="subRef"
             class="share-item__sub"
@@ -206,6 +206,8 @@ const props = defineProps({
    */
   subTextFocusable: { type: Boolean, default: true },
   tag:        { type: String,  default: null },
+  /** 'external' gives the badge the orange treatment */
+  tagVariant: { type: String,  default: null },
   permission: { type: String,  default: 'Read/display' },
   avatarType: { type: String,  default: 'User' },
   avatarSrc:  { type: String,  default: '' },
@@ -457,6 +459,13 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOnOutsideClick)
   padding: 2px 4px;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* External recipient — orange so it reads differently from Group/Unit/Role.
+   #8a3f00 on #fde6cc is ~6.4:1 */
+.share-item__badge--external {
+  background: #fde6cc;
+  color: #8a3f00;
 }
 
 .share-item__sub {

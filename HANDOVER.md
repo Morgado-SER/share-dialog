@@ -461,3 +461,7 @@ npm run dev      # http://localhost:5173
 npm run build    # production build → dist/
 npm run preview  # preview the production build
 ```
+
+## Share (internal & external) — external recipients
+
+Only when `audience="internal-external"`. A search that is a complete email address (`name@domain.tld`) and matches nobody inside the organisation is offered as a new recipient at the top of the dropdown: user icon, the email as name, an orange **External** badge (`ShareItem` `tag-variant="external"`, `#fde6cc` / `#8a3f00`) and "Outside your organisation". A partial address ("maria@acme") falls through to `No results for "…"`. The internal version never offers this. Validation is a simple pattern check; real address validation and domain rules are for development.
