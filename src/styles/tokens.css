@@ -17,13 +17,14 @@
   --color-brand-800: #031548;
   --color-brand-900: #020e32;
 
-  /* WebCube/5…40 — the brand at 5%, 10%, 15%, 30% and 40% over white. The
+  /* WebCube/5…40 — the brand at 5%, 10%, 15%, 20%, 30% and 40% over white. The
      design system expresses these as a translucent primary layer on a white
      fill; flattened here because every surface that uses them is white.
      These are the Chips component's fills and strokes. */
   --color-brand-tint-5:  #f2f4f8;
   --color-brand-tint-10: #e6e9f1;
   --color-brand-tint-15: #dadeea;
+  --color-brand-tint-20: #cdd3e3;
   --color-brand-tint-30: #b4bdd5;
   --color-brand-tint-40: #9ba7c7;
 

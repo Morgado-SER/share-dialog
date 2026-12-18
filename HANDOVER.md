@@ -109,7 +109,7 @@ Slots:
 ```
 A port of `Chips`, webCube variant, size **xs** — 24px tall, 6px radius, WebCube/10 fill,
 12px label in WebCube Primary with 0.24px tracking. Used by the selection strip in
-`PermissionsPanel` (as an `li`, with the remove × in the right slot). `SuggestionChip` is
+`PermissionsPanel` (as an `li`, with the remove × in the right slot; the × button is a 16px square with 2px corners that fills WebCube/20 on hover). `SuggestionChip` is
 **not** a `DsChip` — by design decision it keeps the original flat gray chip (`#f0f0f0`,
 no border), in both Share and Rights. `DsChip` still supports `as="button"` if that changes.
 

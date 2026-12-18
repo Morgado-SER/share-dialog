@@ -488,16 +488,17 @@ const sortedPermissions = computed(() => {
   height: 16px;
   flex-shrink: 0;
   background: transparent;
-  border-radius: var(--radius-md);
+  border-radius: 2px;
   color: inherit;
   cursor: pointer;
   transition: background var(--transition-default);
 }
 
-/* The DS hover step for the chip, applied to the control that actually has
+/* The icon button in the DS chip's right slot (node 11285:1815): a 16px square
+   with 2px corners that fills WebCube/20 (#cdd3e3) on hover. Applied to the control that actually has
    the hover — the × — rather than to the whole chip, which isn't clickable. */
 .perm-chip__remove:hover {
-  background: var(--color-brand-tint-30);
+  background: var(--color-brand-tint-20);
 }
 
 /* No ring of its own: the DS draws the focus ring around the whole chip, and
