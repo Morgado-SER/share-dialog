@@ -49,6 +49,15 @@
   </Teleport>
 </template>
 
+<script>
+/* Shared by every ActionMenu on the page: only one menu is open at a time.
+   Each trigger stops its click from bubbling (so the same click doesn't
+   immediately count as "outside" and close it), which also means no other
+   menu ever hears about it. Opening one therefore closes the previous one
+   explicitly. */
+let closeActive = null
+</script>
+
 <script setup>
 import { ref, nextTick, onBeforeUnmount } from 'vue'
 import IconCheck from './icons/IconCheck.vue'
@@ -81,6 +90,8 @@ function focusItem(i) {
 }
 
 function show(start = 0) {
+  if (closeActive && closeActive !== close) closeActive()
+  closeActive = close
   const r = triggerRef.value.getBoundingClientRect()
   menuStyle.value = props.align === 'right'
     ? { top: `${r.bottom + 4}px`, right: `${window.innerWidth - r.right}px` }
@@ -94,6 +105,7 @@ function show(start = 0) {
 
 function close({ returnFocus = false } = {}) {
   open.value = false
+  if (closeActive === close) closeActive = null
   document.removeEventListener('click', onOutside)
   if (returnFocus) nextTick(() => triggerRef.value?.focus())
 }
@@ -136,7 +148,10 @@ function choose(item) {
   close({ returnFocus: true })
 }
 
-onBeforeUnmount(() => document.removeEventListener('click', onOutside))
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onOutside)
+  if (closeActive === close) closeActive = null
+})
 </script>
 
 <style scoped>
