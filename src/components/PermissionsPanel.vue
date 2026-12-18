@@ -312,8 +312,8 @@ function columnMenuItems(col) {
   const state = columnState(col.key)
   const sorted = sortCol.value === col.key
   return [
-    { key: 'fill',  label: `Select all`,  hint: state === 'all'  ? 'Already selected' : null, disabled: state === 'all' },
-    { key: 'clear', label: `Clear all`,   hint: state === 'none' ? 'Already clear'    : null, disabled: state === 'none' },
+    { key: 'fill',  label: 'Select all', disabled: state === 'all' },
+    { key: 'clear', label: 'Clear all',  disabled: state === 'none' },
     { key: 'asc',   label: 'Sort: selected first',     separator: true, checked: sorted && sortDir.value === 'asc' },
     { key: 'desc',  label: 'Sort: not selected first', checked: sorted && sortDir.value === 'desc' },
   ]
