@@ -28,17 +28,26 @@
         class="perm-chips"
         :aria-label="`${count} recipients selected`"
       >
-        <li v-for="(r, i) in visibleRecipients" :key="r.id" class="perm-chip">
+        <!-- The chip itself isn't the action — the × inside it is — so it
+             stays a span and only the button enters the tab order. -->
+        <DsChip
+          v-for="(r, i) in visibleRecipients"
+          :key="r.id"
+          as="li"
+          class="perm-chip"
+        >
           <span class="perm-chip__name">{{ r.name }}</span>
-          <button
-            type="button"
-            class="perm-chip__remove"
-            :aria-label="`Remove ${r.name} from the selection`"
-            @click="deselect(r.id, i)"
-          >
-            <IconClose class="perm-chip__remove-icon" />
-          </button>
-        </li>
+          <template #right>
+            <button
+              type="button"
+              class="perm-chip__remove"
+              :aria-label="`Remove ${r.name} from the selection`"
+              @click="deselect(r.id, i)"
+            >
+              <IconClose class="perm-chip__remove-icon" />
+            </button>
+          </template>
+        </DsChip>
         <li v-if="hiddenCount > 0" class="perm-chips__more-item">
           <button
             type="button"
@@ -154,6 +163,7 @@ import { useTooltip } from '../composables/useTooltip.js'
 import IconSort from './icons/IconSort.vue'
 import IconUser from './icons/IconUser.vue'
 import IconClose from './icons/IconClose.vue'
+import DsChip from './DsChip.vue'
 
 const props = defineProps({
   /** The recipients these rights apply to — `{ id, name }` each */
@@ -403,7 +413,13 @@ const sortedPermissions = computed(() => {
      No scrollbar: the "+N more" control is the way to the rest. */
   flex-wrap: wrap;
   height: 24px;
+  /* `clip` rather than `hidden` so the DS focus ring, which sits 3px outside
+     the chip, isn't sliced off at the top and bottom of a strip that is
+     exactly one chip tall. The clip margin lets those 4px through and
+     nothing else; the wrapped rows below are still cut. */
   overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
   list-style: none;
 }
 
@@ -421,39 +437,41 @@ const sortedPermissions = computed(() => {
   height: 24px;
   padding: 0 8px;
   background: transparent;
-  border: 1px dashed var(--color-brand-100);
-  border-radius: var(--radius-full);
+  /* Deliberately *not* a DS chip: it counts recipients, it isn't one, and a
+     solid chip here would read as a twelfth name. It borrows the chip's
+     radius and palette so it belongs to the same strip, and keeps the dashed
+     edge and empty fill as the "this is a count" signal. */
+  border: 1px dashed var(--color-brand-tint-30);
+  border-radius: var(--radius-md);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   line-height: 16px;
+  letter-spacing: 0.24px;
   color: var(--color-brand-600);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--transition-default);
+  transition: background var(--transition-default), border-color var(--transition-default);
 }
 
 .perm-chips__more:hover {
-  background: var(--color-brand-50);
+  background: var(--color-brand-tint-5);
+  border-color: var(--color-brand-tint-40);
 }
 
+/* The DS focus ring, as on the chips beside it */
 .perm-chips__more:focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 1px;
+  outline: 1px solid var(--color-brand-600);
+  outline-offset: 3px;
+  border-radius: var(--radius-lg);
 }
 
+/* The chip's shape, fill, stroke, type and 24px height are the DS component's
+   — see DsChip.vue. Only what is specific to *this* use is here: a cap on the
+   width, because a long name must not push the row past one line, and the
+   remove button that lives in the chip's right icon slot. */
 .perm-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
   flex-shrink: 0;
   max-width: 180px;
-  padding: 3px 4px 3px 8px;
-  background: var(--color-brand-50);
-  border: 1px solid var(--color-brand-100);
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  line-height: 16px;
-  color: var(--color-brand-600);
 }
 
 .perm-chip__name {
@@ -470,19 +488,22 @@ const sortedPermissions = computed(() => {
   height: 16px;
   flex-shrink: 0;
   background: transparent;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   color: inherit;
   cursor: pointer;
   transition: background var(--transition-default);
 }
 
+/* The DS hover step for the chip, applied to the control that actually has
+   the hover — the × — rather than to the whole chip, which isn't clickable. */
 .perm-chip__remove:hover {
-  background: var(--color-brand-100);
+  background: var(--color-brand-tint-30);
 }
 
+/* No ring of its own: the DS draws the focus ring around the whole chip, and
+   DsChip does exactly that when something inside it takes focus. */
 .perm-chip__remove:focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 1px;
+  outline: none;
 }
 
 .perm-chip__remove-icon {

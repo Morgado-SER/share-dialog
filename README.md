@@ -9,14 +9,13 @@ A Vue 3 + Vite prototype for the WebCube / Doxis design system, covering two rel
 > **Developers:** see **[HANDOVER.md](HANDOVER.md)** for component APIs, behaviour specs,
 > the mock-data → backend integration checklist, and Figma source references.
 
-The prototype has five tabs:
+The prototype has four tabs:
 
 | Tab | What it shows |
 | --- | --- |
 | **Share** | The simple dialog — invite people to an item. |
 | **Rights** | The advanced dialog — invite people *and* manage granular permissions. |
-| **Rights (DS tabs)** | The same dialog with the design system's own Tabs component as the view switch. A variant, for comparison. |
-| **Components** | The building blocks (avatars, share items, suggestion chips, link-button states). |
+| **Components** | The building blocks (avatars, share items, chips, link-button states). |
 | **Accessibility** | The WCAG 2.2 audit as an interactive checklist. |
 
 ## The two dialogs
@@ -54,6 +53,17 @@ recipients does this apply to?" has an answer wherever you are in the table. The
 is always exactly one line: whatever doesn't fit becomes `+N more`, which takes you
 to the Recipients tab rather than hiding names behind a sideways scroll.
 
+### Chips
+
+Every chip in the dialogs is the design system's `Chips` component — webCube variant, size
+xs — ported as `DsChip.vue`. That is the suggested recipients under the search field
+(`+ Joanna Lee`, the whole chip adds them) and the selection strip in the permissions view
+(`Joanna Lee ×`, where the × is the control, not the chip).
+
+24px tall, 6px radius, WebCube/10 fill, 12px label in WebCube Primary, and 16px icon slots
+either side that each caller fills with its own glyph. The DS's `Has stroke?` axis is the
+`stroke` prop; both are in the Components tab side by side.
+
 The dialog always caps itself at the height of the space it is given. See
 [HANDOVER.md § 6](HANDOVER.md#6-responsive-behaviour) for the state model and the one
 thing a host app has to provide.
@@ -65,28 +75,6 @@ thing a host app has to provide.
 - Self-hosted **Figtree** variable font
 - No runtime dependencies beyond Vue
 
-### Rights (DS tabs)
-
-A variant of the Rights dialog that swaps the view switch drawn for this prototype for the
-**design system's own Tabs component** — DS 12.4 `Tabs`, WebCube variant, size `md`. Nothing
-about the dialog changes; only where the control comes from. The point is that developers
-build this bar out of a component they already have rather than from the prototype's CSS.
-
-The DS ships two `Background` types and they are genuinely different controls, so the stage
-has a switch for both:
-
-| | Background **off** | Background **on** |
-| --- | --- | --- |
-| Shape | bare labels, 20px apart | labels in a white card, 8px radius, soft shadow |
-| Tab padding | `11px 0` | `10px 16px 11px` |
-| Selected | Medium 500 in `#052474` | the same, plus a `#e6e9f1` fill |
-| Hover | text turns `#052474` | `#f2f4f8` fill, text turns Medium `#052474` |
-| Focus | 2px frame, 8px radius, bleeding 7px either side | 2px frame, 10px radius, 2px outside the tab |
-
-Both are 40px tall with 16px labels, and **neither has an underline** — the selected tab is
-carried by weight and colour alone. The component is `DsTabs.vue`; the Components tab has
-both types as live controls.
-
 ## Project structure
 
 ```
@@ -95,12 +83,11 @@ src/
 ├── components/
 │   ├── ShareDialog.vue          # Share dialog (simple)
 │   ├── RightsDialog.vue         # Rights dialog (advanced)
-│   ├── RightsDialogDS.vue       # Rights with the DS Tabs component (variant)
-│   ├── DsTabs.vue               # Design system Tabs (WebCube, md, both types)
 │   ├── PermissionsPanel.vue     # Advanced permissions table
 │   ├── ShareItem.vue            # Recipient / search-result row
 │   ├── AvatarItem.vue           # Avatar (person, group, unit, role)
-│   ├── SuggestionChip.vue       # Suggested-recipient chip
+│   ├── DsChip.vue               # Design system Chips (webCube, xs, both strokes)
+│   ├── SuggestionChip.vue       # Suggested-recipient chip (DsChip as a button)
 │   ├── AccessibilityReport.vue  # The Accessibility tab
 │   ├── RadioButton.vue
 │   └── icons/                   # Inline SVG icon components
