@@ -154,6 +154,14 @@ The panel is **presentational** — it does not mutate data. It renders each cel
 states (blue = `'all'`, grey = `'some'`, empty = `'none'`), emits `toggle`, and the parent
 (`RightsDialog`) applies the change to every selected recipient.
 
+**Select all.** A pinned row under the column headers carries one tri-state checkbox per
+column (Allow, Deny, Delegate), aligned directly above that column's own checkboxes. Same rule
+as a single cell: everything on → clears the column; anything else → fills it, for every
+selected recipient. It is a row, not a control in the header, because the header cells are sort
+buttons (no button inside a button) and the 90px columns have no room beside the label and the
+sort arrow. Columns are independent: filling Allow does not touch Deny. The result is announced
+in the dialog's status region ("Allow set for all 16 permissions"). Costs 36px of table height.
+
 **Heading and selection strip.** With one recipient selected the heading reads
 `Permissions for "Joanna Lee"` — exactly as designed, and no strip, because the heading
 already says who. With two or more it becomes `Permissions for 3 recipients` and a row of

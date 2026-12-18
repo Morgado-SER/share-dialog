@@ -80,6 +80,44 @@
         </button>
       </div>
 
+      <!-- Select all. One tri-state checkbox per column, sitting directly
+           above that column's own checkboxes, so it reads as "the same
+           control, for every row". It is a row of its own rather than a
+           control in the header because the header cells are sort buttons
+           (a button can't hold a button) and the 90px columns have no room
+           for a checkbox beside "Delegate" and the sort arrow. Pinned: it
+           doesn't scroll away with the body. Behaves like any cell —
+           everything on → clears the column; anything else → fills it. -->
+      <div v-if="permissions.length > 0" class="perm-table__row perm-table__row--all" role="row">
+        <div class="perm-table__cell perm-table__cell--name" role="cell">
+          <span class="perm-table__all-label">Select all</span>
+        </div>
+        <div
+          v-for="col in actionColumns"
+          :key="col.key"
+          class="perm-table__cell perm-table__cell--action"
+          role="cell"
+        >
+          <button
+            type="button"
+            class="perm-checkbox"
+            :class="{
+              'perm-checkbox--checked': columnState(col.key) === 'all',
+              'perm-checkbox--partial': columnState(col.key) === 'some',
+            }"
+            role="checkbox"
+            :aria-checked="ariaChecked(columnState(col.key))"
+            :aria-label="`${col.label} — all permissions`"
+            @click="emit('toggle-column', col.key)"
+          >
+            <svg v-if="columnState(col.key) !== 'none'" width="10" height="8" viewBox="0 0 10 8" fill="none">
+              <path v-if="columnState(col.key) === 'all'" d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path v-else d="M1.5 4H8.5" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
       <!-- Body -->
       <div v-if="permissions.length > 0" class="perm-table__body" role="rowgroup">
         <div
@@ -174,7 +212,7 @@ const props = defineProps({
   swapped:            { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['toggle', 'deselect', 'show-recipients'])
+const emit = defineEmits(['toggle', 'toggle-column', 'deselect', 'show-recipients'])
 
 const count = computed(() => props.selectedRecipients.length)
 
@@ -271,6 +309,14 @@ const columns = [
   { key: 'delegate', label: 'Delegate' },
 ]
 const actionColumns = columns.filter(c => c.key !== 'name')
+
+/** The state of a whole column: every row on, every row off, or a mix */
+function columnState(key) {
+  const rows = props.permissions
+  if (rows.every(p => p[key] === 'all'))  return 'all'
+  if (rows.every(p => p[key] === 'none')) return 'none'
+  return 'some'
+}
 
 /** Map the three-way state onto ARIA — 'mixed' is exactly the partial state */
 const ariaChecked = state =>
@@ -639,6 +685,14 @@ const sortedPermissions = computed(() => {
 .perm-table__sort-btn:hover {
   background: #f5f5f5;
 }
+
+/* Select-all row: quieter than the header, set apart from the data below */
+.perm-table__row--all {
+  flex-shrink: 0;
+  border-bottom-color: #dddddd;
+}
+.perm-table__row--all .perm-table__cell { height: 36px; background: #fafafa; }
+.perm-table__all-label { font-size: 14px; font-weight: 500; color: #555555; }
 
 /* Data cells */
 .perm-table__body .perm-table__cell {

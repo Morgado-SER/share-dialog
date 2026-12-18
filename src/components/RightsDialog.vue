@@ -224,6 +224,7 @@
           :permissions="combinedPermissions"
           :swapped="swapped"
           @toggle="togglePermission"
+          @toggle-column="toggleColumn"
           @deselect="handleSelect"
           @show-recipients="selectView('recipients', { focusTab: true })"
         />
@@ -617,6 +618,22 @@ function togglePermission(permId, column) {
     const p = r.customPerms.find(x => x.id === permId)
     if (p) p[column] = newVal
   }
+}
+
+// Select all: one column, every permission, every selected recipient.
+// Same rule as a single cell — everything on → turn it off, otherwise on —
+// so the header checkbox and the cells below it can never disagree.
+function toggleColumn(column) {
+  const rows = combinedPermissions.value
+  if (rows.length === 0) return
+  const newVal = !rows.every(p => p[column] === 'all')
+  for (const r of selectedRecipients.value) {
+    for (const p of r.customPerms) p[column] = newVal
+  }
+  const label = column[0].toUpperCase() + column.slice(1)
+  statusMessage.value = newVal
+    ? `${label} set for all ${rows.length} permissions`
+    : `${label} cleared for all ${rows.length} permissions`
 }
 
 function removeRecipient(id) {
