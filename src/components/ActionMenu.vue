@@ -32,9 +32,10 @@
         <button
           type="button"
           class="action-menu__item"
-          :class="{ 'action-menu__item--checked': item.checked }"
+          :class="{ 'action-menu__item--checked': item.checked, 'action-menu__item--disabled': item.disabled }"
           :role="item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
           :aria-checked="item.checked === undefined ? null : item.checked"
+          :aria-disabled="item.disabled ? 'true' : null"
           tabindex="-1"
           @click="choose(item)"
         >
@@ -65,7 +66,7 @@ import IconCheck from './icons/IconCheck.vue'
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
-  /** `{ key, label, hint?, checked?, separator? }` — `checked` makes it a
+  /** `{ key, label, hint?, checked?, disabled?, separator? }` — `checked` makes it a
    *  menuitemcheckbox; `separator` draws a divider above the item */
   items: { type: Array, required: true },
   /** Accessible name of the menu itself */
@@ -144,6 +145,9 @@ function onMenuKeydown(e) {
 }
 
 function choose(item) {
+  // Disabled items stay focusable (so arrow keys and screen readers still
+  // find them and read why) but do nothing and leave the menu open.
+  if (item.disabled) return
   emit('select', item.key)
   close({ returnFocus: true })
 }
@@ -193,6 +197,10 @@ onBeforeUnmount(() => {
 }
 
 .action-menu__item:hover { background: #f0f0f0; }
+
+.action-menu__item--disabled,
+.action-menu__item--disabled:hover { background: transparent; color: #939393; cursor: default; }
+.action-menu__item--disabled .action-menu__hint { color: #939393; }
 
 .action-menu__item--checked { background: #f3f4f8; color: #052474; }
 .action-menu__item--checked:hover { background: #eaecf3; }
