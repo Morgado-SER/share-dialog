@@ -154,13 +154,24 @@ The panel is **presentational** — it does not mutate data. It renders each cel
 states (blue = `'all'`, grey = `'some'`, empty = `'none'`), emits `toggle`, and the parent
 (`RightsDialog`) applies the change to every selected recipient.
 
-**Select all.** A pinned row under the column headers carries one tri-state checkbox per
-column (Allow, Deny, Delegate), aligned directly above that column's own checkboxes. Same rule
-as a single cell: everything on → clears the column; anything else → fills it, for every
-selected recipient. It is a row, not a control in the header, because the header cells are sort
-buttons (no button inside a button) and the 90px columns have no room beside the label and the
-sort arrow. Columns are independent: filling Allow does not touch Deny. The result is announced
-in the dialog's status region ("Allow set for all 16 permissions"). Costs 36px of table height.
+**Select all — three studies, open.** The PM asked for a one-click way to select every
+permission. A pinned "Select all" row of checkboxes under the headers was tried and rejected.
+Three alternatives are live, switched from the "Select-all test" pill in the prototype nav
+(prototype chrome only; `bulk` prop on `PermissionsPanel`, `bulkVariant` on `RightsDialog`):
+
+- **A · Menu** — a "Select all ▾" text button on the heading's line. Items: Allow all, Deny
+  all, Delegate all (menuitemcheckbox, ticked when that column is full; choosing a ticked one
+  clears it), then Clear all.
+- **B · Column header** — the Allow / Deny / Delegate headers open a menu: Select all, Clear
+  all, Sort: selected first, Sort: not selected first. Name keeps its one-click sort.
+- **C · Presets** — a trigger on the heading's line naming the preset the table matches
+  (Read/display, Write/modify, Full access — the compact view's own words) or "Custom".
+  Choosing one applies that template to every selected recipient; Clear all empties the table.
+
+None of them costs table height. All share `ActionMenu.vue` (the APG menu-button pattern from
+`ShareItem`'s permission menu: focus moves in, arrows/Home/End, Escape and Tab return focus to
+the trigger, Escape doesn't close the dialog). Every bulk change is announced in the dialog's
+status region. `ActionMenu` renders a fragment, so parent styles reach its trigger via `:deep()`.
 
 **Heading and selection strip.** With one recipient selected the heading reads
 `Permissions for "Joanna Lee"` — exactly as designed, and no strip, because the heading

@@ -78,6 +78,9 @@ const TEMPLATES = {
   ],
 }
 
+/** The levels, in the order the compact view's dropdown lists them */
+export const PERMISSION_LEVELS = Object.keys(TEMPLATES)
+
 export function getPermissionTemplate(level) {
   const tpl = TEMPLATES[level]
   return mockPermissions.map((p, i) => ({

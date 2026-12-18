@@ -6,11 +6,35 @@
        nothing and the panel not exposed as a tabpanel. -->
   <div ref="panelRef" v-bind="$attrs" class="permissions-panel">
     <div class="permissions-panel__header">
-      <h3 :id="titleId" ref="titleRef" class="permissions-panel__title" tabindex="-1">
-        <template v-if="count === 1">Permissions for <strong>"{{ selectedRecipients[0].name }}"</strong></template>
-        <template v-else-if="count > 1">Permissions for <strong>{{ count }} recipients</strong></template>
-        <template v-else>Permissions</template>
-      </h3>
+      <div class="permissions-panel__titlebar">
+        <h3 :id="titleId" ref="titleRef" class="permissions-panel__title" tabindex="-1">
+          <template v-if="count === 1">Permissions for <strong>"{{ selectedRecipients[0].name }}"</strong></template>
+          <template v-else-if="count > 1">Permissions for <strong>{{ count }} recipients</strong></template>
+          <template v-else>Permissions</template>
+        </h3>
+
+        <!-- Test A — one menu that fills a whole column. Test C — presets
+             named exactly as in the compact view's permission dropdown.
+             Both sit on the heading's line, so neither costs table height. -->
+        <ActionMenu
+          v-if="bulk === 'menu' && permissions.length"
+          class="perm-bulk"
+          label="Select all permissions"
+          :items="bulkMenuItems"
+          @select="onBulkMenu"
+        >
+          Select all <IconChevronDown class="perm-bulk__chevron" />
+        </ActionMenu>
+        <ActionMenu
+          v-else-if="bulk === 'preset' && permissions.length"
+          class="perm-bulk"
+          label="Apply a preset"
+          :items="presetMenuItems"
+          @select="onPresetMenu"
+        >
+          {{ activePreset ?? 'Custom' }} <IconChevronDown class="perm-bulk__chevron" />
+        </ActionMenu>
+      </div>
 
       <!-- Selection strip. Only in the swapped (narrow) layout, where the
            recipient list is off screen and nothing else says who these rights
@@ -64,58 +88,42 @@
     <div class="permissions-panel__table" role="table" :aria-labelledby="titleId">
       <!-- Header (a11y #23, #24) -->
       <div class="perm-table__row perm-table__row--header" role="row">
-        <button
-          v-for="col in columns"
-          :key="col.key"
-          :id="`${uid}-col-${col.key}`"
-          type="button"
-          class="perm-table__cell perm-table__sort-btn"
-          :class="col.key === 'name' ? 'perm-table__cell--name' : 'perm-table__cell--action'"
-          role="columnheader"
-          :aria-sort="sortCol === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'"
-          @click="toggleSort(col.key)"
-        >
-          <span>{{ col.label }}</span>
-          <IconSort class="perm-table__sort" :direction="sortCol === col.key ? sortDir : null" />
-        </button>
-      </div>
-
-      <!-- Select all. One tri-state checkbox per column, sitting directly
-           above that column's own checkboxes, so it reads as "the same
-           control, for every row". It is a row of its own rather than a
-           control in the header because the header cells are sort buttons
-           (a button can't hold a button) and the 90px columns have no room
-           for a checkbox beside "Delegate" and the sort arrow. Pinned: it
-           doesn't scroll away with the body. Behaves like any cell —
-           everything on → clears the column; anything else → fills it. -->
-      <div v-if="permissions.length > 0" class="perm-table__row perm-table__row--all" role="row">
-        <div class="perm-table__cell perm-table__cell--name" role="cell">
-          <span class="perm-table__all-label">Select all</span>
-        </div>
-        <div
-          v-for="col in actionColumns"
-          :key="col.key"
-          class="perm-table__cell perm-table__cell--action"
-          role="cell"
-        >
-          <button
-            type="button"
-            class="perm-checkbox"
-            :class="{
-              'perm-checkbox--checked': columnState(col.key) === 'all',
-              'perm-checkbox--partial': columnState(col.key) === 'some',
-            }"
-            role="checkbox"
-            :aria-checked="ariaChecked(columnState(col.key))"
-            :aria-label="`${col.label} — all permissions`"
-            @click="emit('toggle-column', col.key)"
+        <template v-for="col in columns" :key="col.key">
+          <!-- Test B — the column header opens a menu: fill or clear that
+               column, or sort by it. Name keeps its one-click sort. -->
+          <div
+            v-if="bulk === 'column' && col.key !== 'name'"
+            class="perm-table__cell perm-table__cell--action perm-table__colhead"
+            role="columnheader"
+            :aria-sort="sortCol === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'"
           >
-            <svg v-if="columnState(col.key) !== 'none'" width="10" height="8" viewBox="0 0 10 8" fill="none">
-              <path v-if="columnState(col.key) === 'all'" d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path v-else d="M1.5 4H8.5" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
+            <ActionMenu
+              :id="`${uid}-col-${col.key}`"
+              class="perm-table__sort-btn perm-table__colmenu"
+              :label="`${col.label} column`"
+              :items="columnMenuItems(col)"
+              align="left"
+              @select="key => onColumnMenu(col.key, key)"
+            >
+              <span>{{ col.label }}</span>
+              <IconSort v-if="sortCol === col.key" class="perm-table__sort" :direction="sortDir" />
+              <IconChevronDown v-else class="perm-table__colmenu-chevron" />
+            </ActionMenu>
+          </div>
+          <button
+            v-else
+            :id="`${uid}-col-${col.key}`"
+            type="button"
+            class="perm-table__cell perm-table__sort-btn"
+            :class="col.key === 'name' ? 'perm-table__cell--name' : 'perm-table__cell--action'"
+            role="columnheader"
+            :aria-sort="sortCol === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'"
+            @click="toggleSort(col.key)"
+          >
+            <span>{{ col.label }}</span>
+            <IconSort class="perm-table__sort" :direction="sortCol === col.key ? sortDir : null" />
           </button>
-        </div>
+        </template>
       </div>
 
       <!-- Body -->
@@ -202,6 +210,9 @@ import IconSort from './icons/IconSort.vue'
 import IconUser from './icons/IconUser.vue'
 import IconClose from './icons/IconClose.vue'
 import DsChip from './DsChip.vue'
+import ActionMenu from './ActionMenu.vue'
+import IconChevronDown from './icons/IconChevronDown.vue'
+import { getPermissionTemplate, PERMISSION_LEVELS } from '../data/mockPermissions.js'
 
 const props = defineProps({
   /** The recipients these rights apply to — `{ id, name }` each */
@@ -210,9 +221,11 @@ const props = defineProps({
   /** True when the panel has replaced the recipient list instead of sitting
    *  beside it (the narrow layout). Brings in the selection strip. */
   swapped:            { type: Boolean, default: false },
+  /** Which "select all" study to show: 'menu' (A), 'column' (B), 'preset' (C) */
+  bulk:               { type: String, default: 'menu' },
 })
 
-const emit = defineEmits(['toggle', 'toggle-column', 'deselect', 'show-recipients'])
+const emit = defineEmits(['toggle', 'set-column', 'clear-all', 'apply-preset', 'deselect', 'show-recipients'])
 
 const count = computed(() => props.selectedRecipients.length)
 
@@ -316,6 +329,66 @@ function columnState(key) {
   if (rows.every(p => p[key] === 'all'))  return 'all'
   if (rows.every(p => p[key] === 'none')) return 'none'
   return 'some'
+}
+
+/* ── Test A — "Select all" menu ──────────────────────────────────────
+   One item per column, ticked when that column is already full; choosing a
+   ticked one clears it again. "Clear all" empties all three. */
+const bulkMenuItems = computed(() => [
+  ...actionColumns.map(c => ({ key: c.key, label: `${c.label} all`, checked: columnState(c.key) === 'all' })),
+  { key: 'clear', label: 'Clear all', separator: true },
+])
+
+function onBulkMenu(key) {
+  if (key === 'clear') return emit('clear-all')
+  emit('set-column', key, columnState(key) !== 'all')
+}
+
+/* ── Test B — column header menu ─────────────────────────────────── */
+function columnMenuItems(col) {
+  const state = columnState(col.key)
+  const sorted = sortCol.value === col.key
+  return [
+    { key: 'fill',  label: `Select all`,  hint: state === 'all'  ? 'Already selected' : null },
+    { key: 'clear', label: `Clear all`,   hint: state === 'none' ? 'Already clear'    : null },
+    { key: 'asc',   label: 'Sort: selected first',     separator: true, checked: sorted && sortDir.value === 'asc' },
+    { key: 'desc',  label: 'Sort: not selected first', checked: sorted && sortDir.value === 'desc' },
+  ]
+}
+
+function onColumnMenu(col, key) {
+  if (key === 'fill')  return emit('set-column', col, true)
+  if (key === 'clear') return emit('set-column', col, false)
+  sortCol.value = col
+  sortDir.value = key
+}
+
+/* ── Test C — presets ──────────────────────────────────────────────
+   The same three levels the compact view offers per recipient, so the
+   words already mean something by the time the user gets here. The trigger
+   names the preset the table currently matches, or "Custom". */
+const PRESET_HINTS = {
+  'Read/display': 'View only',
+  'Write/modify': 'View and edit',
+  'Full access':  'Edit, delete and delegate',
+}
+
+const activePreset = computed(() => PERMISSION_LEVELS.find(level => {
+  const tpl = getPermissionTemplate(level)
+  return props.permissions.every(p => {
+    const t = tpl.find(x => x.id === p.id)
+    return t && ['allow', 'deny', 'delegate'].every(k => p[k] === (t[k] ? 'all' : 'none'))
+  })
+}) ?? null)
+
+const presetMenuItems = computed(() => [
+  ...PERMISSION_LEVELS.map(level => ({ key: level, label: level, hint: PRESET_HINTS[level], checked: activePreset.value === level })),
+  { key: 'clear', label: 'Clear all', separator: true },
+])
+
+function onPresetMenu(key) {
+  if (key === 'clear') return emit('clear-all')
+  emit('apply-preset', key)
 }
 
 /** Map the three-way state onto ARIA — 'mixed' is exactly the partial state */
@@ -686,13 +759,65 @@ const sortedPermissions = computed(() => {
   background: #f5f5f5;
 }
 
-/* Select-all row: quieter than the header, set apart from the data below */
-.perm-table__row--all {
-  flex-shrink: 0;
-  border-bottom-color: #dddddd;
+/* ── Select-all studies ── */
+.permissions-panel__titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
 }
-.perm-table__row--all .perm-table__cell { height: 36px; background: #fafafa; }
-.perm-table__all-label { font-size: 14px; font-weight: 500; color: #555555; }
+
+/* A and C: a quiet text trigger on the heading's line, brand-coloured like
+   the footer's "Hide permissions view" link so it reads as an action. */
+.permissions-panel :deep(.perm-bulk) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  margin: -2px 0;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-brand-600);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-default);
+}
+.permissions-panel :deep(.perm-bulk:hover),
+.permissions-panel :deep(.perm-bulk[aria-expanded="true"]) { background: var(--color-brand-tint-5); }
+.permissions-panel :deep(.perm-bulk:focus-visible) {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 0;
+}
+.permissions-panel :deep(.perm-bulk__chevron) { width: 16px; height: 16px; }
+
+/* ActionMenu renders a fragment (trigger + teleported menu), so these scoped
+   rules reach its trigger through :deep(). */
+
+/* B: the header cell is a plain wrapper; the menu trigger fills it, and
+   carries the header's own look — weight, colour, hover — itself. */
+.perm-table__colhead { padding: 0; }
+.permissions-panel :deep(.perm-table__colmenu) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: #555555;
+  cursor: pointer;
+  transition: background 100ms ease;
+}
+.permissions-panel :deep(.perm-table__colmenu:hover) { background: #f5f5f5; }
+.permissions-panel :deep(.perm-table__colmenu .perm-table__sort) { color: #939393; flex-shrink: 0; }
+.permissions-panel :deep(.perm-table__colmenu[aria-expanded="true"]) { background: #f5f5f5; }
+.permissions-panel :deep(.perm-table__colmenu-chevron) { width: 14px; height: 14px; flex-shrink: 0; color: #939393; }
 
 /* Data cells */
 .perm-table__body .perm-table__cell {

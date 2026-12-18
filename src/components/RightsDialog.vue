@@ -224,7 +224,10 @@
           :permissions="combinedPermissions"
           :swapped="swapped"
           @toggle="togglePermission"
-          @toggle-column="toggleColumn"
+          :bulk="bulkVariant"
+          @set-column="setColumn"
+          @clear-all="clearAll"
+          @apply-preset="applyPreset"
           @deselect="handleSelect"
           @show-recipients="selectView('recipients', { focusTab: true })"
         />
@@ -298,6 +301,8 @@ const props = defineProps({
     type: String,
     default: '[name of task, doc, e-file]',
   },
+  /** Prototype only: which "select all" study the permissions table shows */
+  bulkVariant: { type: String, default: 'menu' },
 })
 
 const emit = defineEmits(['close', 'cancel', 'done', 'add', 'advanced-options'])
@@ -620,20 +625,33 @@ function togglePermission(permId, column) {
   }
 }
 
-// Select all: one column, every permission, every selected recipient.
-// Same rule as a single cell — everything on → turn it off, otherwise on —
-// so the header checkbox and the cells below it can never disagree.
-function toggleColumn(column) {
-  const rows = combinedPermissions.value
-  if (rows.length === 0) return
-  const newVal = !rows.every(p => p[column] === 'all')
+// ── "Select all" studies ───────────────────────────────────────────
+// Each applies to every permission and every selected recipient, and says
+// what it did in the status region — a bulk change must never be silent.
+const COLUMN_LABEL = { allow: 'Allow', deny: 'Deny', delegate: 'Delegate' }
+
+function setColumn(column, value) {
   for (const r of selectedRecipients.value) {
-    for (const p of r.customPerms) p[column] = newVal
+    for (const p of r.customPerms) p[column] = value
   }
-  const label = column[0].toUpperCase() + column.slice(1)
-  statusMessage.value = newVal
-    ? `${label} set for all ${rows.length} permissions`
-    : `${label} cleared for all ${rows.length} permissions`
+  const n = combinedPermissions.value.length
+  statusMessage.value = `${COLUMN_LABEL[column]} ${value ? 'selected' : 'cleared'} for all ${n} permissions`
+}
+
+function clearAll() {
+  for (const r of selectedRecipients.value) {
+    for (const p of r.customPerms) { p.allow = false; p.deny = false; p.delegate = false }
+  }
+  statusMessage.value = 'All permissions cleared'
+}
+
+function applyPreset(level) {
+  const tpl = getPermissionTemplate(level)
+  for (const r of selectedRecipients.value) {
+    r.customPerms = tpl.map(p => ({ ...p }))
+    r.permission  = level
+  }
+  statusMessage.value = `${level} applied`
 }
 
 function removeRecipient(id) {
